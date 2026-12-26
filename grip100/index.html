@@ -1,0 +1,2085 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<meta name="grip-version" content="0.0.5">
+<meta name="application-name" content="GRIP 100">
+<meta name="description" content="カーブや加減速で変化する四輪のグリップと体感Gを見比べる走行シミュレーター。">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GRIP 100">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<script defer src="./pwa.js"></script>
+<title>GRIP 100 ｜走行シミュレーター v0.0.5</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1425;--lime:#ddff48;--green:#4bf4bd;--gold:#ffd13f;--red:#ff6f67;--white:#f6faff;--mute:#b3c4db;--rule:#304159;--cap:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--white);font:16px/1.45 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overscroll-behavior:none}
+button,select,input{font:inherit;color:inherit;accent-color:var(--lime)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;font-weight:750;white-space:nowrap;padding:0;cursor:pointer;touch-action:manipulation;transition:background-color .1s,transform .08s}
+button:hover{background-color:#273b56}
+button:active{transform:scale(.965)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffe744;outline-offset:2px}
+button:disabled{opacity:.6;pointer-events:none}
+svg{width:1.28em;height:1.28em;display:inline-block;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.svgDefs{width:0;height:0;position:absolute}
+[hidden]{display:none!important}
+.num{font-family:Arial,"Liberation Sans",sans-serif;font-weight:900;font-variant-numeric:tabular-nums}
+#app{height:100vh;height:100dvh;min-height:520px;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+.top{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));background:linear-gradient(110deg,#101e33,#0a1425);border-bottom:1px solid #39506a}
+.logo{display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap;line-height:1;font:1000 29px/.95 "Arial Black",Arial,sans-serif;letter-spacing:-1.5px;transform:skewX(-11deg);justify-self:start;-webkit-text-stroke:1px currentColor}
+#coach svg:has([href="#flag"]),#ribbon svg:has([href="#flag"]){fill:currentColor;stroke:none}.logo svg{width:31px;height:24px;color:var(--lime);stroke:none;fill:currentColor}.logo em{color:var(--lime);font-style:normal;margin-left:3px}
+.logo small{font:800 13px/1.5 system-ui;letter-spacing:1px;color:#cedff1;margin-left:7px;-webkit-text-stroke:0;transform:skewX(11deg)}
+.segments{display:flex;align-items:stretch;padding:3px;border-radius:12px;background:#050c17;border:1px solid #324057;gap:3px}
+.segments button{min-height:36px;flex:1;padding:0 16px;border-radius:8px;font-size:15px;color:#c6d4e6}
+.segments button[aria-pressed=true]{background:var(--lime);color:#101b27;box-shadow:0 1px 5px #0005}
+.util{display:flex;gap:8px;justify-self:end}
+.util button,.icon{position:relative;border:1px solid #34445d;border-radius:10px;background:#182740;width:41px;height:41px;font-size:16px}
+.util button:hover,.icon:hover{background-color:#2d4464}
+#rate{min-width:51px;padding:0 8px;width:auto;font-size:16px}
+#rate.changed,#pause.changed{color:var(--lime);border-color:var(--lime)}
+.stage{flex:auto;min-height:250px;position:relative;background:#72b9df;overflow:hidden;isolation:isolate}
+canvas{display:block}
+#scene{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #06234620;background:linear-gradient(180deg,#0929611c,transparent 24%,transparent 79%,#09142559 94%,#091425ae);z-index:0}
+.instrument{position:absolute;top:clamp(10px,2.8vh,32px);z-index:1;background:linear-gradient(115deg,#0b192ef2,#0b1a31d9);color:white;filter:drop-shadow(0 3px 6px #14345622);border:1px solid #ccedff85}
+.speed{left:max(2.2vw,12px);border-radius:17px 8px 18px 8px;padding:10px 21px 12px 18px;transform:skewX(-5deg)}
+.speed>div{display:flex;align-items:baseline;gap:5px;line-height:1}
+#speed{font-size:clamp(52px,5vw,74px);letter-spacing:-.055em;font-style:italic;min-width:1.04em;text-align:center}
+.speed small{font:italic 800 16px Arial;color:#d5e2f5;letter-spacing:-.5px}
+#mode{font-weight:800;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--lime);letter-spacing:.7px}
+#mode:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.mapbox{right:max(2.2vw,12px);padding:9px 16px;border-radius:14px;width:clamp(168px,15vw,236px)}
+.mapbox div{display:flex;align-items:baseline;justify-content:space-between;color:#d6e4f5;line-height:1;gap:6px;font-size:14px}
+#map{width:100%;height:clamp(50px,4.6vw,68px);margin-bottom:4px}
+.mapbox b{font-size:21px;color:white;font-style:italic}
+#coach{position:absolute;bottom:max(12px,2.3%);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;z-index:2;padding:11px 20px;gap:.8em;max-width:calc(100% - 14px);background:#09172cef;border:1px solid #f0fbff5c;border-radius:40px;white-space:nowrap;color:#fff;box-shadow:0 3px 8px #0002;font-size:clamp(15px,1.38vw,21px);font-weight:720}
+#coach strong{color:var(--lime);display:flex;gap:6px;align-items:center}
+#coach.warn strong{color:var(--gold)}#coach.danger strong{color:#ff8276}
+#coach span{border-left:1px solid #61738b;padding-left:.8em}
+#pauseInfo{position:absolute;z-index:3;left:50%;top:23%;transform:translateX(-50%);border-radius:12px;background:#0b1831f7;border:1px solid #dff1ff8c;padding:10px 16px;box-shadow:0 4px 18px #001d4240;color:var(--lime);font-size:17px}
+.bottom{position:relative;padding:10px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(#122137,#0a1425);border-top:1px solid #314763}
+.strip{display:flex;align-items:center;justify-content:center;font-size:14px;gap:20px;color:#d5e3f5;line-height:1.5}
+.strip strong{font-size:15px;color:white;display:flex;align-items:center;gap:6px}
+.strip span{display:flex;align-items:center;gap:5px;font-weight:700}
+.strip i{width:9px;height:9px;display:inline-block;border-radius:50%;background:var(--t)}
+#details{font-size:14px;display:flex;gap:4px;align-items:center;color:#c8dfff;border-bottom:1px solid #afc9eb88}
+.play{display:grid;grid-template-columns:1fr 1.08fr;gap:32px;max-width:940px;margin:9px auto 0}
+.play>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.label{color:#bbcce3;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:5px}
+.label b{color:#f5f9ff;display:inline-flex;align-items:center;gap:5px;font-weight:750}
+#presets{height:60px;flex:1}
+#presets button{padding:0 13px;color:white;font-size:23px;font-style:italic}
+#presets button[aria-pressed=true]{color:var(--lime);background:#283d4b;box-shadow:inset 0 0 0 1.5px var(--lime)}
+.pedals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pedal{position:relative;overflow:hidden;touch-action:none;border-radius:12px;height:60px;gap:8px;font-weight:900;letter-spacing:1px;font-size:20px;box-shadow:inset 0 2px #ffffff24,inset 0 -4px #0011304d,0 4px 9px #02091450}
+#brake{background:linear-gradient(115deg,#802f3d,#47243a);border:1.5px solid #ff746e;color:#fff3f1}
+#gas{background:linear-gradient(115deg,#e2ff5e,#a8ed4d);color:#111e1c;border:1.5px solid #e3ff79}
+.pedal svg{width:28px;height:28px}
+.pedal:before{content:"";position:absolute;inset:0 0 0 auto;width:24%;transform:skew(-14deg) translateX(17%);background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 11px);opacity:.1}
+.pedal.held,#gas.held,#brake.held{transform:translateY(2px) scale(.98);filter:brightness(1.16);box-shadow:inset 0 4px 11px #07122199,0 0 0 2px white}
+.pedal.held:after{content:"";position:absolute;bottom:0;left:0;width:var(--push);height:5px;background:currentColor}
+dialog{max-height:min(88dvh,830px);max-width:min(540px,94vw);width:540px;padding:0;color:#e9f2ff;background:#101f34;border:1px solid #455c7a;border-radius:18px;box-shadow:0 20px 80px #0005;overscroll-behavior:contain}
+dialog::backdrop{background:#050e20a6;backdrop-filter:blur(4px)}
+.dHeader{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;background:#101f34;padding:12px 19px;border-bottom:1px solid #304259}
+h2,h3,p{margin:0}h2{font-size:21px}h3{font-size:17px;color:var(--lime);margin:18px 0 7px}p{line-height:1.68}
+.body{padding:16px 20px 22px}
+.body p+p{margin-top:8px}
+small,.minor{font-size:14px;color:#b3c7e0}
+.body strong{color:white}
+.green{color:var(--green)}.gold{color:var(--gold)}.red{color:var(--red)}
+a{color:#a2dcff}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0}
+.data{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border-radius:10px;overflow:hidden;margin:10px 0;background:#3b4d65}
+.data>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 0;background:#1a3048;text-align:center}
+.data b{font:900 23px Arial}.data small{font-size:13px}
+.opts{display:grid;gap:10px;padding:10px 0}.opts label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.opts select{border-radius:8px;border:1px solid #456285;padding:6px;background:#192c43}
+input[type=range]{width:100%;min-height:22px}
+#help details{border-top:1px solid #3a4c65;margin-top:12px;padding-top:13px}
+summary{cursor:pointer;font-weight:800}details p{margin-top:10px}
+.primary,.secondary{border-radius:10px;padding:12px 14px;color:#10202d;background:var(--lime);margin-top:15px;width:100%}
+.primary:hover{background:#e7ff70}.secondary{background:#2b415e;color:white}
+#result{text-align:center;max-width:min(405px,94vw)}
+#result .body{padding:25px}
+#result .flag{display:inline-flex;align-items:center;gap:8px;color:var(--lime);font-style:italic;font-size:20px}
+#result h2{font-size:26px;margin:8px auto}
+#result .data{margin:20px 0}
+#result .secondary{margin-top:8px}
+#result p{text-align:left}
+.mobileOnly{display:none}
+@media(max-width:1000px){
+.logo small{display:none}.segments button{padding:0 10px}.play{gap:20px}.top{padding-inline:14px;gap:8px}.util{gap:5px}
+}
+@media(max-width:795px) and (min-height:541px){
+.top{grid-template-columns:1fr 1fr;padding:calc(env(safe-area-inset-top) + 7px) 11px 8px;gap:7px}
+#surface{grid-row:2;grid-column:1/-1;border-radius:10px;padding:2px}
+#surface button{min-height:33px;font-size:14px}
+.util{grid-row:1;grid-column:2}
+.util button{height:36px;width:37px;border-radius:9px}
+.logo{font-size:25px;gap:5px}.logo svg{width:25px}
+#rate{min-width:43px;font-size:15px}
+.instrument{top:13px}
+.speed{padding:8px 13px 9px 11px;border-radius:13px 6px;left:14px}
+#speed{font-size:43px}.speed small{font-size:13px}
+#mode{font-size:12px;letter-spacing:.2px;gap:4px}
+#mode:before{width:6px;height:6px}
+.mapbox{padding:7px 11px;width:123px;right:11px;border-radius:12px}
+#map{height:36px;margin-bottom:4px}.mapbox div{font-size:12px}.mapbox b{font-size:17px}
+#coach{font-size:clamp(12px,3.45vw,16px);bottom:10px;gap:.6em;padding:9px 13px}
+#coach span{padding-left:.6em}
+#coach strong{gap:4px}
+.bottom{padding:8px 12px max(10px,env(safe-area-inset-bottom))}
+.strip{gap:13px;font-size:13px;justify-content:space-evenly}
+.strip strong{font-size:14px}.strip i{height:8px;width:8px}.strip span{gap:4px}
+#details{font-size:13px;border:0}#details svg{width:19px;height:19px}
+.play{grid-template-columns:1fr;gap:9px;margin-top:9px;max-width:510px}
+.play>div{gap:5px}
+.play .auto{flex-direction:row;align-items:stretch;gap:9px}
+.auto .label{justify-content:center;align-items:flex-start;flex-direction:column;gap:0}
+.label{font-size:13px}
+.label b{font-size:14px}
+.auto .label span{margin-left:22px;font:italic 700 13px Arial}
+#presets{height:46px}
+#presets button{font-size:21px;min-height:auto;padding:0 9px}
+.pedal{height:58px;font-size:18px}
+.mobileOnly{display:inline-flex}.desktopOnly{display:none}
+}
+@media(max-width:380px){
+.logo{font-size:23px;gap:3px}.logo svg{width:21px}
+.util button{width:33px}#rate{min-width:38px;padding-inline:4px}
+.strip{gap:6px}.strip strong{font-size:13px}
+#surface button{padding:0 6px}.bottom{padding-inline:8px}
+#presets button{padding:0 6px}
+.body{padding:13px}
+}
+@media(max-height:730px) and (min-height:541px){
+.bottom{padding-block:6px max(6px,env(safe-area-inset-bottom))}
+.play{gap:5px;margin-top:5px}.pedal{height:48px}#presets{height:42px}
+.top{padding-block:5px;row-gap:4px}
+#coach{bottom:7px;padding-block:7px}
+}
+@media(max-height:540px),(min-width:796px) and (max-height:640px){
+#app{min-height:306px}
+.top{padding:4px max(9px,env(safe-area-inset-right)) 4px max(9px,env(safe-area-inset-left));gap:5px;grid-template-columns:auto 1fr auto}
+.logo{font-size:20px;gap:4px}.logo svg{width:20px}.logo small{display:none}
+#surface{max-width:430px;width:100%;justify-self:center;padding:2px}
+#surface button{font-size:13px;min-height:30px;padding:0 5px;gap:4px}
+.util button{width:34px;height:33px}#rate{min-width:40px}
+.stage{min-height:180px}.instrument{top:7px}
+.speed{padding:5px 10px 7px;left:11px}#speed{font-size:36px}#mode,.speed small{font-size:12px}
+.mapbox{padding:5px 10px;width:125px;right:10px}
+#map{height:30px}.mapbox div{font-size:12px}.mapbox b{font-size:15px}
+#coach{bottom:4px;padding:5px 12px;font-size:13px}
+.bottom{padding:4px max(9px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+.strip,.strip strong,#details,.label{font-size:12px}.play{margin-top:2px;gap:15px}.play>div{gap:2px}.pedal,#presets{height:39px}
+#presets button{min-height:30px;font-size:18px}
+.pedal{font-size:16px}.desktopOnly{display:none}.mobileOnly{display:inline-flex}
+}
+@media(max-width:700px) and (max-height:540px){
+#surface button svg,.logo svg{display:none}.play{gap:10px}.label span{font-size:11px}#presets button{padding:0 5px}.util{gap:3px}
+}
+@media(max-width:560px) and (max-height:540px){
+.top{grid-template-columns:1fr 1fr}.util{grid-column:2;grid-row:1}#surface{grid-column:1/-1}#app{min-height:486px}.play{grid-template-columns:1fr;gap:3px}.play .auto{flex-direction:row}
+.strip{gap:6px}.label span{display:none}#surface button svg{display:inline-block}.strip strong{font-size:12px}
+}
+@media(max-width:354px){
+  .strip{white-space:nowrap;gap:4px}.strip span,.strip strong{font-size:12px}.strip span{gap:2px}
+  #details{width:31px;height:24px;font-size:0}#details svg{width:21px;height:21px}
+  .strip i{width:6px;height:6px}
+  #coach{padding-inline:7px;font-size:12px}
+  .mapbox{width:110px}.label{font-size:12px}
+  .data small{font-size:12px}
+}
+#loadSplit{padding:8px;border:1px solid #466586;border-radius:10px;margin:2px 0;text-align:center;color:#e3ff79;font-weight:800}
+
+/* Instrument panel and on-course lesson switch */
+:root{--lime:#ffcc53;--bg:#0b131d;--blue:#77cffd;--ink:#101d2b}
+.top,.bottom{background:linear-gradient(125deg,#1b2b3b,#0b131e 67%)}
+.instrument{border-color:#b8cedb7d;background:linear-gradient(134deg,#1e3041f2,#091521f3);border-radius:8px}
+#coach{border-radius:10px}
+#gas{color:#121922;background:linear-gradient(165deg,#ffdd78,#fcbd35);border-color:#ffda80}
+#brake{background:linear-gradient(155deg,#693341,#321f2b)}
+.pedal:before{opacity:.065}
+.segments button[aria-pressed=true]{background:var(--lime)}
+#presets button[aria-pressed=true]{background:#362e22;color:#ffda72}
+.primary:hover{background:#ffdc83}
+.logoWrap{display:flex;align-items:center;gap:17px}
+.logo{font-size:27px}.logo svg{width:27px}
+#lessonOpen{border:1px solid #ffdc8080;color:#ffdc88;background:#ffcb4b10;min-height:38px;gap:6px;border-radius:8px;padding:0 13px;font-size:15px}
+#lessonOpen:hover{background:#ffcb4b25}
+#lessonOpen svg{width:19px;height:19px}#lessonOpen .short{display:none}
+@media(max-width:1120px){
+ #lessonOpen .long{display:none}#lessonOpen .short{display:inline}
+ #lessonOpen{padding:0 10px}.logoWrap{gap:10px}.logo{font-size:25px}
+}
+@media(min-width:796px) and (max-width:920px){
+ .logo{font-size:23px;gap:3px}.logo svg{width:19px}
+ #lessonOpen{padding:0 8px}#surface button{padding:0 8px}
+}
+@media(max-width:795px),(max-height:540px){
+ .logoWrap{gap:9px}.logo{font-size:22px;gap:4px}.logo svg{width:20px;height:20px}
+ #lessonOpen{padding:0 8px;font-size:14px;gap:4px;min-height:35px}
+ #lessonOpen svg{width:17px}
+}
+@media(max-width:405px) and (min-height:541px){
+ .top{grid-template-columns:1fr auto;padding-inline:9px;column-gap:5px}
+ .logoWrap{gap:7px}.logo{font-size:21px}.logo svg{display:none}
+ #lessonOpen{padding:0 7px}.util{gap:4px}
+}
+@media(max-width:350px),(max-height:540px){
+ .logo{font-size:19px}.logo svg{display:none}.logoWrap{gap:6px}
+ #lessonOpen{padding:0 6px;min-height:32px}
+ #lessonOpen svg{display:none}.util{gap:3px}
+}
+@media(max-height:540px) and (max-width:760px){#surface button{padding:0 3px;font-size:12px}.util button{width:32px}}
+@media(max-width:321px){.top{padding-inline:6px}.util button{width:31px}#rate{min-width:33px}.logo{font-size:18px}}
+
+/* Each page has an illustration and one operation. No external presentation viewer. */
+#school{--ice:#7bd4ff;--sun:#ffd066;position:fixed;inset:0;width:min(970px,96vw);height:min(613px,94vh);height:min(613px,94dvh);max-width:100%;max-height:100%;background:#0d1927;border:1px solid #61788b;border-radius:19px;color:white;overflow:hidden;padding:0;margin:auto}
+#school::backdrop{background:#030c19c7;backdrop-filter:blur(7px)}
+.lessonFrame{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.learnHead,.learnFoot{display:flex;align-items:center;justify-content:space-between;padding:12px 25px;gap:10px}
+.learnHead{border-bottom:1px solid #344659;background:#112033}
+.learnHead>div{display:flex;align-items:center;gap:10px;color:var(--sun);font-size:17px}
+#leave{height:37px;width:37px}
+#lessonScroll{overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 15% 33%,#1a3044,#101d2e 51%,#0c1624 100%)}
+.lesson{margin:auto;min-height:100%;display:grid;align-content:center;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"fig title" "fig body";column-gap:5%;padding:20px 4.3%;align-items:center}
+.lessonTitle{grid-area:title;align-self:end;padding-bottom:14px}
+#unit{color:#9fb6cc;font:700 14px/1.3 system-ui;letter-spacing:.08em}
+#lessonTitle{font-size:clamp(24px,2.6vw,33px);line-height:1.32;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:break-word;margin-top:6px;outline:none}
+#notes{grid-area:body;align-self:start}
+#notes section{display:grid;gap:14px}
+#notes p,#notes label{font-size:clamp(16px,1.55vw,19px);line-height:1.63;margin:0;color:#dce7f3}
+#notes b{color:#fff}#notes .sun{color:var(--sun)}#notes .ice{color:var(--ice)}
+#notes p.aside{font-size:15px;color:#b6c8d8;line-height:1.62}
+#notes .selectGrid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#notes .triple{grid-template-columns:repeat(3,minmax(0,1fr))}
+#notes button,.learnFoot>button{min-height:45px;padding:6px 8px;border:1px solid #45627a;border-radius:9px;background:#1b3046;font-size:16px}
+#notes button:hover,.learnFoot>button:hover{background:#29435d}
+#notes button[aria-pressed=true]{border-color:var(--sun);background:#493c25;color:#ffdb87}
+#quiz button{font:800 23px Arial}
+#quiz button.notYet{border-color:#f28279;background:#412632;color:#ffb1a8}
+#answer{min-height:100px;line-height:1.66;font-size:16px;color:#d8eaff}
+#answer .formula{font-size:18px;letter-spacing:.02em;color:#a8e3ff}
+#notes .sliders{display:grid;gap:1px}
+#notes label,.reading>div{display:flex;align-items:center;justify-content:space-between}
+#notes label b,.reading b{font:900 24px Arial}
+#notes input{height:31px;margin:0 0 3px;cursor:pointer}
+#notes input#braking{accent-color:var(--ice)}
+.reading{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.reading>div{border:1px solid #344b61;background:#0a1422;padding:9px 11px;border-radius:9px;color:#d5e2ee;font-weight:650;font-size:14px;gap:5px}
+#diagram{grid-area:fig;width:100%;height:clamp(300px,45vh,412px);margin:0;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;isolation:isolate}
+#diagram:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#bde7ff0d 1px,transparent 1px),linear-gradient(90deg,#bde7ff0d 1px,transparent 1px);background-size:25px 25px;mask-image:radial-gradient(ellipse,#000 24%,transparent 72%)}
+#forceFig{width:100%;height:100%;object-fit:contain}
+#patchArt,#labCar{position:relative;height:100%;width:auto;max-width:100%;aspect-ratio:1.14;display:flex;align-items:center;justify-content:center}
+#patchArt img{position:absolute;z-index:2;width:auto;height:91%;top:0;object-fit:contain;filter:drop-shadow(12px 14px 14px #03081180)}
+#patchArt .floor{position:absolute;bottom:3%;width:104%;height:28%;transform:perspective(200px) rotateX(54deg);background:radial-gradient(ellipse,#7ba3b766,transparent 68%)}
+#patchArt .patch{position:absolute;width:35%;height:10%;bottom:9.5%;z-index:3;background:#ffcc4b46;transform:rotate(16deg);border:2px solid var(--sun);box-shadow:0 0 18px #ffcc4ba3,inset 0 1px 8px #ffbe3d88;border-radius:50%}
+.patchLabel{position:absolute;right:3%;bottom:1%;font-weight:800;color:var(--sun);font-size:18px;z-index:4;background:#101d2cdd;padding:2px 7px;border-radius:5px}
+.patchLabel:before{content:"";position:absolute;right:97%;top:35%;height:2px;width:41%;transform:rotate(12deg);transform-origin:right;background:var(--sun)}
+#labCar img{height:76%;width:auto;object-fit:contain;filter:drop-shadow(-6px 10px 10px #020913c7)}
+#labCar .samples{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;align-items:center;padding:7% 0}
+.learnFoot{border-top:1px solid #344659;padding-block:14px;background:#0f1c2c}
+.learnFoot>button{min-width:118px}
+#learnNext{background:var(--sun);color:#111a28;border-color:#ffc649;padding-inline:15px}
+#learnNext:hover{background:#ffdb80}
+.pager{text-align:center;display:grid;gap:2px;justify-items:center}
+#pageDots{display:flex;align-items:center}
+#pageDots button{position:relative;width:29px;min-height:22px;border-radius:7px}
+#pageDots button:after{content:"";width:82%;height:4px;background:#3a4f66;border-radius:2px}
+#pageDots button[aria-current=step]:after{background:var(--sun)}
+#position{font:700 14px Arial;color:#bed2e3}
+@media(max-width:724px) and (min-height:510px){
+ #school{width:100%;height:100%;height:100dvh;border:0;border-radius:0}
+ .learnHead{padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+ .learnFoot{padding:8px 14px max(8px,env(safe-area-inset-bottom))}
+ .learnFoot>button{min-width:76px;font-size:15px}
+ #learnNext{padding-inline:12px}
+ #pageDots button{width:19px;min-height:23px}
+ .lesson{width:min(100%,520px);padding:16px 20px 18px;grid-template-rows:auto auto auto;grid-template-columns:1fr;grid-template-areas:"title" "fig" "body";gap:7px;align-content:center}
+ .lessonTitle{padding-bottom:0;text-align:center}#lessonTitle{font-size:clamp(21px,6.2vw,28px);margin-top:3px}#unit{font-size:13px}
+ #notes section{gap:10px}#notes p,#notes label{font-size:16px;line-height:1.54}
+ #notes p.aside{font-size:14px}#notes button{min-height:43px;font-size:16px}
+ #diagram{height:clamp(180px,34dvh,340px)}
+ #school[data-index="3"] #diagram,#school[data-index="5"] #diagram{height:clamp(160px,31dvh,320px)}
+ #answer{min-height:84px;font-size:15px}#answer .formula{font-size:16px}
+ #notes label b,.reading b{font-size:21px}.reading>div{padding:6px 10px}
+ #notes input{margin:0;height:27px}
+}
+@media(max-width:724px) and (min-height:510px) and (max-height:725px){
+ .lesson{gap:4px;padding:9px 13px}
+ .learnHead{padding:5px 11px}.learnFoot{padding:6px 10px max(6px,env(safe-area-inset-bottom))}#leave{height:32px;width:35px}
+ #notes section{gap:7px}#notes p,#notes label{font-size:15px;line-height:1.45}
+ #notes p.aside{font-size:13px;line-height:1.5}#notes button{min-height:37px}
+ #diagram{height:35dvh}
+ #school[data-index="3"] #diagram{height:clamp(167px,calc(100dvh - 401px),248px)}
+ #school[data-index="3"] .lesson{padding-block:5px;gap:3px}
+ #school[data-index="3"] #unit4{gap:5px}
+ #school[data-index="4"] #diagram{height:clamp(162px,calc(100dvh - 432px),245px)}
+ #school[data-index="5"] #diagram{height:26dvh}
+ #school[data-index="5"] #labCar{width:78%}
+ #notes .selectGrid{gap:5px}#notes input{height:22px}#lessonTitle{font-size:21px}
+ #learnNext{padding:5px 8px}.learnFoot>button{min-width:66px;font-size:14px;min-height:41px}
+ #pageDots button{width:16px}#unit{font-size:12px}
+ .reading>div{padding:4px 8px;font-size:13px}
+ #answer{min-height:67px;font-size:14px}
+}
+@media(max-height:509px), (min-width:725px) and (max-height:630px){
+ #school{width:100%;height:100%;height:100dvh;border:0;border-radius:0}
+ .learnHead{padding:4px 16px}.learnFoot{padding:6px 18px}
+ #leave{height:30px;width:32px}.learnFoot>button{min-height:38px}
+ .lesson{grid-template-columns: .87fr 1.13fr;column-gap:3%;padding:9px 3%;align-items:center}
+ #unit{display:none}#lessonTitle{font-size:22px;margin-top:0}
+ #diagram{height:min(66dvh,360px);position:sticky;top:4px;align-self:start}
+ #notes section{gap:6px}#notes p,#notes label{font-size:15px;line-height:1.45}
+ #notes p.aside,#answer{font-size:14px;line-height:1.44}#notes button{min-height:35px;font-size:14px}
+ #answer{min-height:0}#notes input{height:20px;margin:0}#notes .selectGrid{gap:5px}
+ #notes label b,.reading b{font-size:19px}.reading>div{padding:4px 7px;font-size:13px}
+ .lessonTitle{padding-bottom:6px}
+}
+
+
+@media(min-width:725px) and (min-height:631px){
+ #school[data-index="5"] #notes section{gap:11px}
+ #school[data-index="5"] #notes p{font-size:17px}
+ #school[data-index="5"] #notes p.aside{font-size:15px}
+}
+
+/* One scale across all four tyres */
+:root{--ring:#57efd4;--demand:#ffd05e;--edge:#ff8279}
+#gauges{position:absolute;inset:0;z-index:1;pointer-events:none}
+.wheel,.sampleRing,.stat{--rim:var(--ring);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
+.wheel{
+ position:absolute;pointer-events:auto;transform:translate(-50%,-50%);
+ width:var(--gauge);height:var(--box);border-radius:14px;isolation:isolate;
+ background:linear-gradient(155deg,#203448f9,#0f2031f7 51%,#081622f7);
+ border:1px solid #b8cedb99;box-shadow:inset 0 1px 1px #edfaff24,0 4px 12px #03122545;
+}
+.wheel:hover{border-color:#aff8ec}
+.wheel:active{transform:translate(-50%,-50%) scale(.98)}
+.wheel.hot,.stat.hot,.sampleRing.hot{--rim:var(--edge)}
+.wheel.hot,.stat.hot{background:linear-gradient(145deg,#3f2533f9,#281723f9 80%);border-color:var(--edge);box-shadow:0 0 0 2px #fb4c3938,0 4px 17px #4c061145}
+.gLabel{display:flex;align-items:center;justify-content:center;gap:.48em;margin:0;line-height:1;font-weight:750;color:#e8f2fc;font-size:var(--lab,14px);font-variant-numeric:tabular-nums}
+.gLabel b{font-size:var(--val,24px);line-height:1;letter-spacing:-.035em;color:var(--rim);font-style:italic}
+.gRing{width:var(--disc,96px);height:var(--disc,96px);flex:none;pointer-events:none}
+.wheel .gLabel{position:relative;top:3%}
+.wheel .gRing{position:relative;top:1%}
+.horizontal .wheel{flex-direction:row;gap:0;border-radius:10px}
+.horizontal .wheel:nth-child(even){flex-direction:row-reverse}
+.horizontal .wheel .gLabel{flex-direction:column;gap:5px;top:0;min-width:calc(var(--val)*1.75)}
+.horizontal .gRing{top:0}
+#pauseInfo{top:16%}
+.strip{gap:clamp(12px,2vw,26px);white-space:nowrap;justify-content:center;line-height:1.35}
+.strip .mark,.ringKey .mark{display:inline-flex;gap:5px;align-items:center}
+.strip .dashMark,.strip .solidMark{display:inline-block;height:16px;width:16px;border-radius:50%;border:2px dashed #b9ccde;flex-shrink:0}
+.strip .solidMark{border:solid 2px var(--ring);background:#57efd413}
+.strip .arrMark,.ringKey .arrMark{display:block;width:21px;height:15px;stroke:none;fill:var(--demand)}
+.strip .dangerMark{color:var(--edge)}
+#details{min-height:25px;border:0}
+#help .body{padding-top:12px}
+#telemetry h3{margin-top:0}
+#learn+#telemetry{margin-top:12px}
+#learn[hidden]+#telemetry{margin-top:0}
+#stats{gap:8px;margin:12px 0}
+#stats .stat{--disc:104px;--lab:15px;--val:26px;padding:9px 5px 10px;background-color:#081627;border:1px solid #375268;border-radius:12px;overflow:hidden}
+#stats .stat.hot{border-color:#fb837a}
+#stats .gRing{margin:-5px 0}
+.stat .measure{line-height:1.25;display:flex;gap:7px;align-items:center;font-size:14px;color:#d4e4f2}
+.measure b{font-size:18px;color:var(--demand)}
+.stat.hot .measure b{color:var(--edge)}
+.state{font-size:13px;white-space:nowrap}
+#loadSplit{color:var(--ring)}
+#labCar{height:100%;width:100%;max-width:100%;isolation:isolate;container-type:size}
+#labCar img{height:76%;max-width:32%;position:absolute;object-fit:contain;left:50%;transform:translateX(-50%)}
+#labCar .samples{inset:0;padding:0;display:grid;grid-template-columns:33% 33%;justify-content:space-between;grid-template-rows:50% 50%;align-items:center;justify-items:center}
+#labCar .sampleRing{--disc:min(32cqw,41cqh);--lab:clamp(12px,4.6cqh,16px);--val:clamp(18px,8.5cqh,30px);width:100%;height:100%}
+#labCar .gLabel{position:relative;top:1%}
+#labCar .sampleRing .gRing{position:relative;top:-2%}
+#labCar .gLabel b{color:var(--rim)}
+#unit6 #turnAnswer{margin-top:1px}
+#unit6 .gripText{color:var(--ring)}
+#school[data-index="5"] #notes section{gap:10px}
+#school[data-index="5"] #notes p.aside{line-height:1.48}
+#school[data-index="5"] #notes button{padding-inline:4px}
+@media(max-width:795px){
+ .strip{justify-content:space-evenly;gap:6px;font-size:14px}
+ .strip .mark{gap:4px}.strip .dangerMark{display:none}
+ #stats .stat{--disc:96px}
+ .wheel{border-radius:12px}
+}
+@media(max-width:724px) and (min-height:510px){
+ #school[data-index="5"] #diagram{height:clamp(166px,calc(100dvh - 493px),340px)}
+ #school[data-index="5"] #labCar{width:100%}
+ #school[data-index="5"] #notes section{gap:8px}
+}
+@media(max-width:724px) and (min-height:510px) and (max-height:725px){
+ #school[data-index="5"] #diagram{height:clamp(161px,calc(100dvh - 407px),304px)}
+ #school[data-index="5"] #notes section{gap:5px}
+}
+@media(max-height:509px),(min-width:725px) and (max-height:630px){
+ #school[data-index="5"] #notes section{gap:6px}
+ #school[data-index="5"] #notes p{font-size:14px;line-height:1.4}
+ #school[data-index="5"] #notes p.aside{font-size:13px}
+ #labCar .gLabel{gap:4px}
+}
+@media(max-width:390px){
+ .strip{font-size:13px;gap:5px}.strip .dashMark,.strip .solidMark{width:14px;height:14px}
+ .strip .arrMark{width:17px}
+ .wheel .gLabel{gap:.38em}#stats .stat{--disc:87px}
+ .state{font-size:12px}
+ .stat .measure{font-size:13px;gap:5px}
+ #help .body{padding-inline:12px}
+ #labCar .sampleRing{--val:clamp(18px,7cqh,24px)}
+}
+@media(max-width:354px){
+ .stat .measure{flex-direction:column;gap:3px}
+ .wheel .gLabel{gap:4px}
+ #pauseInfo{font-size:14px;padding:7px 9px;gap:0}
+ #pauseInfo svg{display:none}
+}
+@media(max-width:420px) and (min-height:541px){
+ #pauseInfo{font-size:14px;padding:9px;top:26%}
+}
+@media(max-height:540px){
+ #pauseInfo{top:9%;font-size:14px;padding:7px 12px}
+ #details{min-height:20px}.strip{font-size:13px}
+}
+
+
+#seeTransfer{margin-block:2px;padding:10px;color:#ffda86;background:#ffca4a10;border:1px solid #ffda8666}
+#seeTransfer:hover{background:#ffca4a24}
+#labCar .sampleRing .gRing{transform:scale(1.24)}
+.wheel .gRing{transform:scale(1.05);top:0}
+.wheel .gLabel{top:2%}
+.stat .gLabel{font-size:15px}
+#stats .stat .measure span:first-child{white-space:nowrap}
+#unit6 #turnAnswer{min-height:3em}
+#unit6 .aside{letter-spacing:-.015em}
+@media(max-width:724px) and (min-height:510px){
+ #school[data-index="5"] #diagram{height:clamp(156px,calc(100dvh - 525px),337px)}
+ #school[data-index="5"] .lesson{padding-block:10px}
+}
+@media(max-width:724px) and (min-height:510px) and (max-height:725px){
+ #school[data-index="5"] #diagram{height:clamp(156px,calc(100dvh - 410px),295px)}
+ #school[data-index="5"] #notes p{letter-spacing:-.02em}
+ #school[data-index="5"] .lesson{padding-block:6px}
+ #school[data-index="5"] #notes p.aside{font-size:13px}
+}
+@media(max-width:381px) and (min-height:726px){
+ #school[data-index="5"] #notes p{font-size:15px}
+ #school[data-index="5"] #notes .aside{font-size:14px}
+}
+@media(max-width:390px){
+ #stats .stat{--val:23px}
+ .stat .measure .num{font-size:16px}
+}
+@media(max-height:730px) and (max-width:795px){
+ #help .dHeader{padding-block:6px}#help .body{padding-top:6px}
+ #stats .stat{--disc:77px;--val:21px;padding:6px 4px}
+ #stats .stat .gRing{margin:-2px 0}
+ #stats .stat .measure{line-height:1.16}
+ #telemetry p.minor{line-height:1.44}
+ #stats{margin-block:7px}
+}
+@media(max-width:354px){
+ #stats .stat .measure{flex-direction:row;gap:4px}
+ #stats .stat .measure .state{font-size:12px}
+ #stats .stat{padding-inline:1px}
+}
+
+
+
+/* Measurement view. One continuous instrument panel underneath the road. */
+:root{
+ --bg:#10161d;--rule:#344451;--ring:#63d8c4;--demand:#e5eff7;--edge:#ff8078;--lime:#92d8ea;
+ --secondary:#abbfce;--gold:#f0be72
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif}
+#app{height:100vh;height:100dvh;min-height:515px;background:#10171f;color:#f1f6f9}
+#app *{letter-spacing:normal}
+.top,.bottom,#readings{background:#101820}
+.top{gap:14px;border-bottom:1px solid #35424d;padding:calc(9px + env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 9px max(22px,env(safe-area-inset-left));grid-template-columns:1fr auto 1fr}
+#app .logo{font:600 21px/1.2 system-ui;transform:none;-webkit-text-stroke:0;gap:9px;letter-spacing:.025em}
+#app .logo span{letter-spacing:.045em}
+#app .logo em{color:#8bd2e6;font-weight:500;margin-left:5px}
+#app .logo svg{display:block;width:27px;height:27px;fill:none;stroke:#88cfe5;stroke-width:1.45}
+.logoWrap{gap:17px}
+#lessonOpen,#backdrop,.util button{font-size:14px;font-weight:550;border:1px solid #344654;color:#d5e2eb;background:#17222c;border-radius:7px;padding:0 12px;height:38px;min-height:0;gap:7px;flex-shrink:0}
+#lessonOpen svg,.util button svg{height:19px;width:19px}
+#lessonOpen:hover,#backdrop:hover,.util button:hover{background:#233441}
+#lessonOpen .long{display:none}#lessonOpen .short{display:inline}
+.roadOpts{display:flex;align-items:stretch;gap:14px}
+.segments{background:#0b121a;border-radius:8px;border:1px solid #2d3a46;padding:2px;gap:2px}
+#surface button{font-size:14px;min-height:32px;border-radius:6px;padding:0 15px;font-weight:550;color:#acbdcb;gap:6px}
+#surface button svg{width:18px;height:18px;stroke-width:1.75}
+#surface button[aria-pressed=true],#presets button[aria-pressed=true]{background:#263f4e;color:#c2f2ff;box-shadow:inset 0 0 0 1px #6595ab;font-weight:700}
+#backdrop{gap:8px;padding-inline:12px}
+#backdrop .toggle{display:block;height:16px;width:29px;border-radius:12px;background:#536675;position:relative}
+#backdrop .toggle:after{content:"";width:12px;height:12px;position:absolute;left:2px;top:2px;border-radius:10px;background:#ecf4f9;transition:transform .14s}
+#backdrop[aria-pressed=true] .toggle{background:#4788a1}
+#backdrop[aria-pressed=true] .toggle:after{transform:translateX(13px)}
+#viewSwitch{font:600 12px Arial;min-width:25px;color:#b4c6d5}
+.util{gap:7px}
+.util button{width:38px;padding:0}
+.util #rate{min-width:47px;width:auto;padding:0 8px;font-size:15px;font-weight:650}
+#rate.changed,#pause.changed{color:#99d9ef;border-color:#648ba2}
+.stage{min-height:125px;position:relative;background:#1e2d3b}
+.stage:after{box-shadow:inset 0 -20px 50px #08111b2b;background:linear-gradient(0deg,#0a131ee3,transparent 18%),linear-gradient(180deg,#0a15207d,transparent 31%)}
+.stage.scenic:after{background:linear-gradient(0deg,#101e2ada,transparent 21%),linear-gradient(180deg,#0e1e2ab0,transparent 35%)}
+.pace,.trackbox{position:absolute;z-index:1;top:clamp(10px,2vh,24px);color:#fff;line-height:1;text-shadow:0 1px 6px #0713249c;pointer-events:none}
+.pace{left:clamp(15px,2.4vw,48px)}
+#mode{font-size:14px;line-height:1.4;font-weight:500;color:#d4e3ed}
+#mode:before{width:6px;height:6px;box-shadow:none;background:#9dd9e8}
+#speed{font:500 clamp(42px,4.4vw,70px)/1.15 Arial,sans-serif;letter-spacing:-.03em;min-width:0}
+.pace small{margin-left:6px;font-size:15px;color:#e0ecf3;font-weight:500}
+.trackbox{right:clamp(15px,2.4vw,48px);width:clamp(112px,13vw,185px);text-align:right;font-size:14px;color:#d4e3ed}
+#map{height:auto;width:100%;margin:0 0 5px}
+.trackbox .num{font:550 17px Arial;color:white}
+#coach{bottom:11px;white-space:nowrap;max-width:98%;padding:6px 13px;background:rgba(10,20,30,.8);border:0;box-shadow:none;font-size:clamp(14px,1.17vw,17px);font-weight:500;gap:.9em;line-height:1.4;color:#ebf3f9;border-radius:6px}
+#coach strong{font-weight:600;color:#a4d9eb}
+#coach span{border-color:#607281}
+#coach strong svg{display:none}
+#pauseInfo{background:#11202df2;color:#e7f5ff;border-radius:6px;font-size:15px;top:7%;padding:8px 14px;border-color:#91a9bda1}
+#readings{height:clamp(185px,33dvh,368px);flex:none;border-top:1px solid #425061;border-bottom:1px solid #31404d;position:relative;display:flex;flex-direction:column;justify-content:center}
+#metertray{flex:1;min-height:0;margin:0 auto;position:relative;width:min(100%,960px);container-type:size;background:radial-gradient(ellipse at center,#1b2834a1,transparent 70%)}
+#gauges{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;align-items:center;justify-content:space-between;column-gap:34%;z-index:0}
+#app .wheel{position:relative;align-self:stretch;justify-self:stretch;transform:none;isolation:initial;border:0;box-shadow:none;min-width:0;min-height:0;width:100%;height:100%;background:transparent;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:clamp(5px,1vw,18px);border-radius:0;--val:clamp(22px,12cqh,37px);--lab:clamp(14px,6cqh,17px);--disc:min(47cqh,18cqw);padding:0}
+#app .wheel:nth-child(odd){flex-direction:row-reverse}
+#app .wheel:hover,#bodyReading:hover{background:#688dab09}
+#app .wheel:active{background:#507a930f}
+#app .wheel:after{content:"";background:linear-gradient(90deg,transparent,#415362a6,transparent);height:1px;bottom:0;width:100%;position:absolute}
+#app .wheel:nth-child(n+3):after{display:none}
+#app .wheel .gRing{top:0;transform:scale(1.06)}
+#app .wheel .gLabel{top:0;display:flex;align-items:flex-start;flex-direction:column;gap:3px;color:var(--secondary);min-width:75px;font-weight:500}
+#app .wheel .gLabel b,.sampleRing .gLabel b,.stat .gLabel b{font-style:normal;font-weight:600;letter-spacing:-.02em}
+#app .wheel .gLabel small{color:#bbccda;line-height:1.2;font-size:14px;white-space:nowrap;font-weight:450}
+#app .wheel .gLabel small span{color:#f0f5fa;font-weight:550}
+#app .wheel.alert,.sampleRing.alert,.stat.alert{--rim:#f1bd6e}
+#app .wheel.hot,.sampleRing.hot,.stat.hot{--rim:var(--edge)}
+#bodyReading{width:34%;position:absolute;inset:0 33%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;background:transparent;font-weight:450;border-radius:4px}
+#bodyReading:before,#bodyReading:after{content:"";position:absolute;height:92%;width:1px;left:0;top:4%;background:linear-gradient(transparent,#3a4a58 17%,#3a4a58 83%,transparent)}
+#bodyReading:after{left:auto;right:0}
+#ball{width:min(83cqh,31cqw);height:min(83cqh,31cqw)}
+.gNow{display:flex;gap:6px;align-items:baseline;font-weight:500;font-size:clamp(14px,5.8cqh,17px);color:#c3d2de;line-height:1.3;font-variant-numeric:tabular-nums}
+.gNow strong{font-size:clamp(20px,9cqh,26px);font-weight:600;color:#fcce82;min-width:2.04em}
+#app .strip{background:#141e28;flex:none;min-height:36px;gap:clamp(12px,2.7vw,34px);font-size:14px;justify-content:center;border-top:1px solid #24313e;color:#b9cbd7}
+#app .strip .mark{font-weight:500}
+#app .strip i:not(.dashMark){height:8px;width:8px;border-radius:50%}
+#app .strip .arrMark{fill:#d6e3ee}
+#details{color:#cde3f1;font-weight:500;min-height:34px}
+.bottom{border:0;padding:10px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.play{gap:28px;margin:0 auto;grid-template-columns:1fr 1fr}
+.play>div{gap:5px}
+.play .label,.play .label b{color:#b9cad8;font-size:14px;font-weight:500}
+.label b svg{display:none}
+#presets,.pedal{height:50px;min-height:0}
+#presets button{font:500 20px/1.3 Arial;border-radius:6px}
+.pedal{border-radius:8px;box-shadow:none;font-weight:550;font-size:17px;gap:8px}
+.pedal svg{width:22px;height:22px;stroke-width:1.7}
+.pedal:before{display:none}
+#brake{background:#30262c;border:1px solid #684851;color:#ffc0b3}
+#gas{background:#193136;border:1px solid #3c6268;color:#9ce6df}
+#gas:hover{background:#214148}#brake:hover{background:#412e34}
+#gas.held,#brake.held{box-shadow:none;border-color:currentColor;filter:brightness(1.24);transform:none}
+#help .guideG{padding-top:7px}
+#help .guideG b{color:#f5cc89}
+#summary div:nth-child(2) b{font-size:18px;white-space:nowrap}
+#ribbon{display:none}
+#result h2{font-size:22px}
+#school{--sun:#a4dfed;--ice:#7bd4ff}
+#notes button[aria-pressed=true]{background:#243f4f;border-color:#85c3d9;color:#bfe8f7}
+#notes b.sun,#notes #turnAnswer b.sun{color:#fdd081}
+#learnNext{background:#a5d9e9;border:0}#learnNext:hover{background:#c5f0fb}
+#seeTransfer{color:#addceb;border-color:#6293a688;background:#183242}
+@media(max-width:1100px){
+ .top{padding-inline:14px;gap:10px}
+ .roadOpts{gap:9px}#surface button{padding-inline:9px}.logoWrap{gap:10px}
+ #backdrop{padding-inline:8px}#viewSwitch{display:none}
+ #app .logo{font-size:19px}
+}
+@media(max-width:940px){
+ .top{grid-template-columns:auto 1fr auto}.roadOpts{justify-self:center}
+ #surface button{padding:0 7px;gap:3px}
+ #app .logo svg{display:none}
+ #backdrop,#lessonOpen{padding:0 7px;gap:4px}
+ #lessonOpen svg{display:none}
+ .util{gap:5px}.util button{width:35px}
+ #app .wheel{gap:1px}
+}
+@media(max-width:800px) and (min-height:541px), (max-width:529px){
+ .top{grid-template-columns:1fr auto;gap:6px;padding:calc(7px + env(safe-area-inset-top)) 12px 7px}
+ .roadOpts{display:flex;grid-area:2/1/3/-1;justify-self:stretch;gap:8px}
+ #surface{flex:1;max-width:none;justify-self:stretch;width:auto;grid-area:auto}
+ #backdrop{padding:0 9px;gap:6px}
+ .util{grid-row:1;grid-column:2;gap:6px}
+ #app .logo{font-size:18px}.logoWrap{gap:10px}
+ #app .logo svg{display:block;width:23px;height:23px}
+ #lessonOpen,.util button,.util #rate{height:34px;min-height:0}
+ .util #rate{min-width:41px;padding-inline:6px;font-size:14px}
+ #lessonOpen{font-size:14px;padding:0 7px}
+ #lessonOpen svg{display:block;width:17px;height:17px}
+ #surface button{min-height:30px;padding:0 5px}
+ #surface button svg{width:16px;height:16px}
+ #backdrop{height:36px}
+ .pace,.trackbox{top:11px}
+ #mode{font-size:13px}#speed{font-size:38px}.pace small{font-size:13px}
+ .trackbox{font-size:13px;width:99px}.trackbox .num{font-size:15px}
+ #coach{bottom:7px;font-size:14px;gap:.62em}
+ #coach span{padding-left:.62em}
+ #readings{height:clamp(183px,32.6dvh,345px)}
+ #app .strip{justify-content:space-evenly;font-size:13px;gap:4px;min-height:34px;padding-inline:6px}
+ #app .strip .mark{gap:4px}
+ #app .strip .arrMark{width:17px}
+ .strip .dashMark{width:14px;height:14px}
+ #app #details{min-height:33px;font-size:13px}
+ .bottom{padding:8px 12px max(10px,env(safe-area-inset-bottom))}
+ .play{display:grid;margin:0 auto;grid-template-columns:1fr;gap:7px;max-width:540px}
+ .play>div{gap:4px}
+ .play .auto{flex-direction:row;align-items:center;gap:12px}
+ .play .label,.play .label b{font-size:13px}
+ .play .auto .label{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+ .play .auto .label span{font:500 13px Arial;margin:0}
+ #presets{height:41px}
+ #presets button{min-height:auto;font-size:19px}
+ .pedal{height:49px}
+}
+@media(max-width:640px) and (min-height:541px), (max-width:529px){
+ #app .wheel,#app .wheel:nth-child(odd){flex-direction:column;gap:0;--disc:min(40cqh,26cqw);--val:clamp(20px,9.3cqh,27px);--lab:clamp(13px,6.2cqh,16px)}
+ #app .wheel .gLabel{flex-direction:row;align-items:center;justify-content:center;gap:7px;min-width:auto}
+ #app .wheel .gLabel small{display:none}
+ #app .wheel .gRing{transform:scale(1.1)}
+ #gauges{column-gap:42%}#bodyReading{width:42%;inset:0 29%}
+ #ball{width:min(78cqh,41cqw);height:min(78cqh,41cqw)}
+ .gNow{font-size:14px;gap:5px}
+ .gNow strong{font-size:21px}
+}
+@media(max-width:410px){
+ #app .logo svg{display:none}
+ #app .logo{font-size:17px}
+ #lessonOpen svg{width:15px;height:15px}
+ #surface button{padding-inline:3px;font-size:14px}
+ .util{gap:5px}.util button{width:34px}
+ #app .strip .mark{gap:3px}
+}
+@media(max-width:378px){
+ .top{padding-inline:8px}
+ #app .strip{font-size:12px;padding-inline:3px;gap:3px}
+ #app #details{font-size:0;gap:0;width:31px}
+ #surface button{font-size:13px}
+ .logoWrap{gap:7px}
+ #lessonOpen svg{display:none}
+ #app .wheel .gLabel{gap:4px}
+ .pedal{font-size:16px}
+}
+@media(max-width:345px){
+ #surface button svg{display:none}
+ #app .logo{font-size:15px}
+ .util{gap:3px}.util button{width:30px}
+ #lessonOpen{padding-inline:5px;font-size:13px}.util #rate{min-width:35px}
+ #app .strip{font-size:12px}
+ #coach{font-size:12px}
+ .pace{left:9px}.trackbox{right:9px;width:86px}
+}
+@media(max-height:725px) and (max-width:800px){
+ .top{padding-block:5px;row-gap:4px}
+ .play{gap:4px}.play>div{gap:2px}
+ #coach{padding:4px 8px;font-size:13px;bottom:5px}
+ .bottom{padding-block:6px max(6px,env(safe-area-inset-bottom))}
+ #presets{height:36px}.pedal{height:41px}
+ .stage #pauseInfo{padding:6px 10px;top:12px}
+}
+@media(max-height:540px) and (min-width:530px),(min-width:801px) and (max-height:680px){
+ #app{min-height:322px}
+ #app .logo{font-size:16px}
+ .top{padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));gap:5px;grid-template-columns:auto 1fr auto}
+ .logoWrap,.util,.roadOpts{gap:5px}
+ #lessonOpen,.util button,.util #rate,#backdrop{font-size:13px;height:31px;min-height:31px}
+ .util button{width:31px}.util #rate{min-width:36px}
+ #surface button{min-height:26px;font-size:13px;padding:0 7px}
+ #surface button svg{width:15px;height:15px}
+ .pace,.trackbox{top:7px}#speed{font-size:32px}#mode{font-size:12px}.trackbox{width:94px}
+ .play{gap:14px}.play>div{gap:2px}
+ #coach{bottom:3px;padding:4px 8px;font-size:13px}
+ #readings{height:clamp(128px,37dvh,242px)}
+ #app .strip{font-size:12px;min-height:24px}
+ #app #details{font-size:12px;min-height:23px}
+ #app .wheel{--val:clamp(18px,13cqh,26px);--lab:13px;gap:6px;--disc:min(48cqh,18cqw)}
+ #app .wheel .gLabel{gap:2px;min-width:0;flex-direction:column;align-items:center}
+ #app .wheel .gLabel small{display:none}
+ #app .wheel .gRing{transform:scale(1.05)}
+ .gNow{font-size:12px}.gNow strong{font-size:17px}
+ #ball{width:min(80cqh,29cqw);height:min(80cqh,29cqw)}
+ .bottom{padding-block:5px max(5px,env(safe-area-inset-bottom))}
+ .play .label,.play .label b{font-size:12px}
+ #presets,.pedal{height:36px;font-size:16px}#presets button{font-size:17px;min-height:0}
+}
+@media(max-width:710px) and (max-height:540px){
+ #surface button svg,#app .logo svg,#lessonOpen svg,#viewSwitch{display:none}
+ #surface button{padding:0 5px}
+}
+@media(max-width:800px) and (min-width:641px) and (min-height:541px){
+ #app .wheel .gLabel small{font-size:13px}
+ #app .wheel .gLabel{min-width:56px}
+}
+@media(max-width:529px) and (max-height:540px){
+ #app{min-height:468px}
+ #app .top{padding-block:3px}#app #readings{height:156px}
+ .stage{min-height:115px}
+ .play{grid-template-columns:1fr 1fr}
+ .play .auto{flex-direction:column;gap:1px;align-items:stretch}
+ .play .auto .label{flex-direction:row}
+ .label span{display:none}.pedal svg{display:none}
+ .play .label b{font-size:12px}
+ .pedal,#presets,.play .pedal{height:35px;font-size:14px}
+}
+
+/* Short landscape screens leave the full course centre available to the car. */
+@media(max-height:435px) and (min-width:530px) {
+ #app{min-height:310px}
+ #app .stage{min-height:80px}
+ #app #coach{left:clamp(9px,1.6vw,26px);bottom:5px;transform:none;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.35;font-size:12px;padding:4px 7px}
+ #app #coach span{border:0;padding:0}
+ #app .pace{left:clamp(12px,2.4vw,32px);top:6px}
+ #app .stage #pauseInfo{left:auto;right:clamp(12px,2.4vw,32px);transform:none;bottom:7px;top:auto;font-size:13px;min-height:28px;padding:4px 9px}
+ #app .stage #pauseInfo svg{width:14px;height:14px}
+ #app #speed{font-size:28px}
+}
+@media(max-height:540px) and (min-width:530px) and (max-width:710px) {
+ #app .top{gap:4px;padding-inline:6px}
+ #app .roadOpts{grid-row:1;grid-column:2;width:auto}
+ #app .logoWrap{gap:5px}
+ #app .logo{font-size:15px}
+ #app .util{grid-row:1;grid-column:3;gap:3px}
+ #app #lessonOpen{font-size:12px;padding-inline:6px}
+ #app #surface{grid-area:auto;display:flex;flex:1;width:auto}
+ #app #surface button{font-size:12px;padding:0 7px}
+ #app #surface svg,#app .pedal svg{display:none}
+ #app #backdrop{padding-inline:4px}
+ #app .play{grid-template-columns:1fr 1fr;gap:10px}
+ #app .play .auto{flex-direction:column;align-items:stretch;gap:2px}
+ #app .play .auto .label{flex-direction:row;align-items:baseline}
+ #app .play .pedal{font-size:14px}
+ #app .play .label span{display:inline}
+ #app .play .label .desktopOnly{display:none}
+ #app .play .manual .label span{font-size:11px}
+}
+@media(max-height:365px) and (min-width:530px){
+ #app #readings{height:clamp(106px,35.2dvh,128px)}
+ #app .wheel .gLabel{--val:16px;--lab:12px;gap:1px}
+ #app #ball{height:74cqh;width:74cqh}
+ #app .gNow strong{font-size:15px}
+ #app .bottom{padding-block:4px}
+ #app .play .pedal,#app #presets{height:33px}
+ #app .stage .pace{top:3px}
+ #app #coach{font-size:11.5px;bottom:2px}
+}
+#app .scenic .pace,#app .scenic .trackbox{text-shadow:0 1px 3px #0b1b2b,0 1px 6px #0b1b2ba8}
+#help #seeTransfer+h3{margin-top:19px}
+#help .primary,#result .primary{background:#a5d9e9;border:none;color:#10202d}
+#help .primary:hover,#result .primary:hover{background:#c5f0fb}
+
+#pwaPanel{margin:1rem 0 1.2rem;padding:.9rem .95rem .75rem;border:1px solid #375468;border-radius:12px;background:#102839}
+#pwaPanel [hidden]{display:none!important}
+#pwaPanel .pwaTop,#pwaPanel .pwaBottom{display:flex;gap:.53rem;align-items:center;color:#9ed8e9}
+#pwaPanel .pwaTop h3{font-size:1.02rem;line-height:1.4;margin:0;font-weight:600;color:#e4f6fc}
+#pwaPanel .pwaTop span{color:#b2cdde;margin-left:auto;font-variant-numeric:tabular-nums;font-size:.86rem}
+#pwaPanel #installHow{margin-top:.5rem;line-height:1.6;color:#c2d4e3}
+#pwaPanel button{min-height:40px;border-radius:7px;font-size:.89rem;font-weight:560;line-height:1.35}
+#installGrip{background:#a1dbed;color:#0c2434;padding:.65rem .8rem;margin-top:.6rem;width:100%}
+#pwaPanel .pwaBottom{margin-top:.7rem;padding-top:.65rem;border-top:1px solid #375365;justify-content:space-between}
+#offlineStatus{line-height:1.5;color:#ccdfeb}
+#offlineStatus[data-state=ready]{color:#80e0ca}
+#offlineStatus[data-state=warn]{color:#ffcb89}
+#updateGrip{background:#1a384d;border:1px solid #52778d;color:#d0efff;min-width:6em;flex:none;padding:6px 10px}
+#updateGrip:disabled{opacity:.65}
+@media(max-width:359px){#pwaPanel{padding:.75rem}#pwaPanel .pwaTop h3{font-size:.93rem}#pwaPanel .pwaBottom{flex-wrap:wrap}}
+@media(display-mode:standalone) and (max-width:800px) and (min-height:541px){
+ #app .top{padding-top:max(7px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ #app .bottom{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" class="svgDefs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol viewBox="0 0 24 24" id="bookIcon"><path d="M12 6Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2zM12 6v14"/></symbol>
+<symbol viewBox="0 0 28 20" id="flag"><path d="M0 0h7v5H0zm14 0h7v5h-7zM7 5h7v5H7zm14 0h7v5h-7zM0 10h7v5H0zm14 0h7v5h-7zM7 15h7v5H7zm14 0h7v5h-7z"/></symbol>
+<symbol viewBox="0 0 24 24" id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="rain"><path d="M6 14a4 4 0 0 1-1-7.9 6.4 6.4 0 0 1 12 0A4.3 4.3 0 1 1 18 14H6ZM9 17l-1.4 3m6-3-2 4m6-4-1.4 3"/></symbol>
+<symbol viewBox="0 0 24 24" id="snow"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1.5L7 6m13 5-4-1.5L17 6M4 13l4 1.5L7 18m13-5-4 1.5 1 3.5"/></symbol>
+<symbol viewBox="0 0 24 24" id="ice"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10m-4-5v-3"/></symbol>
+<symbol viewBox="0 0 24 24" id="reset"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.5 7"/></symbol>
+<symbol viewBox="0 0 24 24" id="pauseIcon"><path stroke-width="4.4" d="M8 5v14m8-14v14"/></symbol>
+<symbol viewBox="0 0 24 24" id="playIcon"><path fill="currentColor" d="M6 4l13 8-13 8z"/></symbol>
+<symbol viewBox="0 0 24 24" id="helpIcon"><circle cx="12" cy="12" r="9.6"/><path d="M9 9a3 3 0 1 1 4.3 2.8C12 12.5 12 13 12 14m0 3h.01"/></symbol>
+<symbol viewBox="0 0 24 24" id="steer"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.3"/><path d="M3 10l7 1m11-1-7 1m-2 4v6"/></symbol>
+<symbol viewBox="0 0 24 24" id="dash"><path d="M3 18a10 10 0 1 1 18 0H3ZM5 10l2 1m5-7v3m6 3-6 4"/><circle cx="12" cy="14" r="1.3"/></symbol>
+<symbol viewBox="0 0 24 24" id="gasIcon"><g transform="rotate(14 12 12)"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 7v10m4-10v10"/></g></symbol>
+<symbol viewBox="0 0 24 24" id="brakeIcon"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M7 9v6m5-6v6m5-6v6"/></symbol>
+<symbol viewBox="0 0 24 24" id="chart"><path d="M4 3v17h17M8 15l4-5 3 2 6-7"/></symbol>
+<symbol viewBox="0 0 24 24" id="cross"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="right"><path stroke-width="3" d="M5 21v-7a7 7 0 0 1 7-7h8m-5-5 5 5-5 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="left"><path stroke-width="3" d="M19 21v-7a7 7 0 0 0-7-7H4m5-5L4 7l5 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="warning"><path d="M11 4Q12 2 13 4l9 16H2zM12 9v5m0 3h.01"/></symbol>
+</defs></svg>
+<main id="app" aria-label="GRIP 100 走行シミュレーター">
+<header class="top">
+<div class="logoWrap"><h1 class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9"/><path d="M13 1v6m0 12v6M1 13h6m12 0h6"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg><span>GRIP<em>100</em></span></h1><button id="lessonOpen" title="GRIP 100 とは？" aria-label="GRIP 100 とは？ 解説を開く"><svg><use href="#bookIcon"/></svg><span class="long">GRIP 100 とは？</span><span class="short">解説</span></button></div>
+<div class="roadOpts"><div class="segments" id="surface" role="group" aria-label="走行中でも変更できる路面">
+<button data-road="0"><svg><use href="#sun"/></svg>乾燥</button>
+<button data-road="1"><svg><use href="#rain"/></svg>雨</button>
+<button data-road="2" aria-pressed="true"><svg><use href="#snow"/></svg>圧雪</button>
+<button data-road="3"><svg><use href="#ice"/></svg>凍結</button>
+</div>
+<button id="backdrop" aria-pressed="false" aria-label="背景の表示を切り替える" title="背景を表示">背景<span class="toggle" aria-hidden="true"></span><span id="viewSwitch">OFF</span></button></div>
+<div class="util">
+<button class="num" id="rate" aria-label="再生速度 1倍" title="スロー再生を切り替える">1×</button>
+<button id="pause" aria-label="一時停止" title="一時停止"><svg><use href="#pauseIcon"/></svg></button>
+<button id="restart" aria-label="先頭からやり直す" title="先頭からやり直す"><svg><use href="#reset"/></svg></button>
+<button id="guide" aria-label="使い方・インストール・更新" title="使い方・インストール・更新"><svg><use href="#helpIcon"/></svg></button>
+</div>
+</header>
+<section class="stage" id="stage" aria-label="走行図">
+  <canvas id="scene" aria-label="計測用グリッドのコース上で、白い車とその向きを表示"></canvas>
+  <div class="pace"><div id="mode">自動走行</div><div><b id="speed" class="num">30</b><small>km/h</small></div></div>
+  <div class="trackbox"><canvas id="map" width="480" height="164" aria-label="コースと現在位置"></canvas><div>残り <b id="remain" class="num"></b> m</div></div>
+  <button id="pauseInfo" hidden><svg><use href="#playIcon"/></svg>再開</button>
+  <div id="coach"><strong id="topic"></strong><span id="tip"></span></div>
+</section>
+<section id="readings" aria-label="荷重と体感G">
+  <div id="metertray">
+    <div id="gauges" role="group" aria-label="4本のタイヤのグリップ。タイヤを選ぶと詳細を表示"></div>
+    <button id="bodyReading" title="体感Gの見方">
+      <canvas id="ball" width="520" height="520" aria-hidden="true"></canvas>
+      <span class="gNow">体感 <strong class="num" id="gNow">0.00</strong> G</span>
+    </button>
+  </div>
+  <div class="strip" aria-label="輪の見方">
+    <span class="mark"><i class="dashMark" aria-hidden="true"></i>基準100</span>
+    <span class="mark"><svg class="arrMark" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 5H14V0L24 7 14 14V9H0Z"/></svg>必要な力</span>
+    <span class="mark"><i style="--t:var(--ring)"></i>余裕</span><span class="mark"><i style="--t:#efba69"></i>注意</span>
+    <span class="mark"><i style="--t:var(--edge)"></i>限界</span>
+    <button id="details" title="今の4輪のデータ" aria-label="今の4輪のデータ"><svg><use href="#chart"/></svg>詳細</button>
+  </div>
+</section>
+<footer class="bottom">
+
+<div class="play">
+<div class="auto"><div class="label"><b><svg><use href="#dash"/></svg>自動走行</b><span>km/h</span></div>
+<div class="segments num" id="presets" role="group" aria-label="自動走行する速度を選ぶ">
+<button data-k="15">15</button><button data-k="30" aria-pressed="true">30</button><button data-k="45">45</button><button data-k="60">60</button>
+</div></div>
+<div class="manual"><div class="label"><b><svg><use href="#steer"/></svg>自分で運転</b><span>長押しで操作<span class="desktopOnly">（↓減速・↑加速）</span>・操舵は自動</span></div>
+<div class="pedals">
+<button id="brake" class="pedal" aria-label="押している間ブレーキ"><svg><use href="#brakeIcon"/></svg>ブレーキ</button>
+<button id="gas" class="pedal" aria-label="押している間アクセル"><svg><use href="#gasIcon"/></svg>アクセル</button>
+</div></div>
+</div>
+</footer>
+</main>
+<dialog id="school" aria-labelledby="lessonTitle">
+ <div class="lessonFrame">
+  <header class="learnHead"><div><svg><use href="#bookIcon"/></svg><b>GRIP 100 とは？</b></div><button class="icon" id="leave" aria-label="解説を閉じる"><svg><use href="#cross"/></svg></button></header>
+  <div id="lessonScroll">
+    <article class="lesson">
+     <div class="lessonTitle"><span id="unit"></span><h2 id="lessonTitle" tabindex="-1"></h2></div>
+     <figure id="diagram">
+      <div id="patchArt"><div class="floor"></div><div class="patch"></div><img src="gfx/tyre.webp" alt="タイヤの真下でトレッドが路面に接する"><div class="patchLabel">接地面</div></div>
+      <canvas id="forceFig" width="800" height="680" role="img"></canvas>
+      <div id="labCar"><img src="gfx/neutral.webp" alt="クルマの前を上にして四輪を比べる図"><div class="samples"></div></div>
+     </figure>
+     <div id="notes">
+      <section id="unit1">
+       <p>進む、止まる、曲がる。どれもタイヤが路面に触れる小さな<b class="sun">接地面</b>で生まれる力を使います。</p>
+       <p>今、タイヤ<b>1本</b>が路面をつかんで出せる力の上限を、<b class="sun">100</b>としましょう。</p>
+       <p class="aside">タイヤは4本。それぞれの「100」は、路面やタイヤにかかる重さで変わります。</p>
+      </section>
+      <section id="unit2" hidden>
+       <p>クルマの前が図の上です。矢印の長さが力の大きさ。中心がゼロ、<b class="sun">円の縁が100</b>です。</p>
+       <div class="selectGrid" id="directions" role="group" aria-label="力の向き"><button>加速</button><button>ブレーキ</button><button>左に曲がる</button><button>右に曲がる</button></div>
+       <p class="aside" id="directionNote"></p>
+      </section>
+      <section id="unit3" hidden>
+       <p>ブレーキに<b class="ice">60</b>使っています。そのまま右へ曲がる力は、最大いくつまで使えるでしょう？</p>
+       <div class="selectGrid triple" id="quiz" role="group" aria-label="横方向の最大値を選ぶ"><button>40</button><button>60</button><button>80</button></div>
+       <div id="answer" aria-live="polite"></div>
+      </section>
+      <section id="unit4" hidden>
+       <div class="sliders">
+        <label for="braking"><span>ブレーキの力</span><b id="bValue" class="ice"></b></label>
+        <input id="braking" type="range" min="0" max="100" step="1" value="60">
+        <label for="cornering"><span>右に曲がる力</span><b id="cValue" class="sun"></b></label>
+        <input id="cornering" type="range" min="0" max="100" step="1" value="80">
+       </div>
+       <div class="reading"><div>必要な力 <b id="resultant"></b></div><div>横の上限 <b id="sideCap"></b></div></div>
+       <p class="aside" id="capText" aria-live="polite"></p>
+       <div class="selectGrid" id="sample"><button>60 と 80</button><button>80 と 80</button></div>
+      </section>
+      <section id="unit5" hidden>
+       <p><b>乾燥路の上限を100</b>、必要な力を<b class="sun">30</b>として、同じ荷重で路面を比べます。</p>
+       <div class="selectGrid" id="surfaceLab" role="group" aria-label="教材の路面"><button>乾燥</button><button>雨</button><button>圧雪</button><button>凍結</button></div>
+       <p id="roadAnswer" aria-live="polite"></p>
+       <p class="aside">ここでは乾燥路が基準です。次のページでは、選んだ路面で静止したときの輪を100とします。</p>
+      </section>
+      <section id="unit6" hidden>
+       <p>点線が基準の100、実線が今の上限です。</p>
+       <div class="selectGrid" id="testBend" role="group" aria-label="走行する場所"><button>直線</button><button>右カーブ</button></div>
+       <div class="selectGrid" id="testRoad" role="group" aria-label="カーブの路面"><button>乾燥</button><button>圧雪</button></div>
+       <div class="selectGrid" id="testSpeed" role="group" aria-label="カーブの速度"><button>15 km/h</button><button>30 km/h</button></div>
+       <p id="turnAnswer" aria-live="polite"></p>
+       <p class="aside">同じカーブなら速度が2倍で横の力は4倍です。</p>
+      </section>
+     </div>
+    </article>
+  </div>
+  <footer class="learnFoot">
+   <button id="learnBack">前へ</button>
+   <div class="pager"><div id="pageDots"></div><b id="position"></b></div>
+   <button id="learnNext">次へ</button>
+  </footer>
+ </div>
+</dialog>
+
+<dialog id="help" aria-labelledby="helpTitle"><div class="dHeader"><h2 id="helpTitle">使い方</h2><button class="icon" id="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button></div>
+<div class="body">
+<div id="learn">
+<section id="pwaPanel" aria-labelledby="installTitle">
+  <div class="pwaTop">
+   <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="1.7" width="13" height="20.6" rx="2.8"/><path d="M10 19.2h4M12 6v8m-3.8-3.5L12 14.3l3.8-3.8"/></svg>
+   <h3 id="installTitle">ホーム画面に追加</h3>
+   <span>v0.0.5</span>
+  </div>
+  <div id="installInfo">
+   <p class="minor" id="installHow">専用アイコンから走行画面を直接開けます。</p>
+   <button id="installGrip" type="button" hidden>GRIP 100 をインストール</button>
+  </div>
+  <div class="pwaBottom">
+   <p class="minor" id="offlineStatus" role="status">オフライン保存を準備中…</p>
+   <button type="button" id="updateGrip" disabled>更新を確認</button>
+  </div>
+</section>
+<p>上は車の動き、下は体に感じるGと各タイヤのグリップです。車の前の短い線は車体の向きを示します。「背景」でグリッドと雪景色を切り替えられます。</p>
+<p>まずは<strong>圧雪で30 km/h</strong>。最初の右カーブで左に荷重が移ると、左の輪は約120に広がり、右は約80に縮みます。</p>
+<h3>同じカーブで比べよう</h3>
+<p>一時停止して、下の速度を <strong>15 → 30 → 45</strong> と変更。次は上の路面を<strong>乾燥 → 圧雪</strong>に。同じ位置で必要な力と路面の違いを比べられるよ。</p>
+<h3>加減速を試す</h3>
+<p>ペダルを押すと運転交代。長く押すほど効きが強まり、離すとだんだん弱まります。ステアリングは自動。速度を選ぶと自動走行に戻ります。</p>
+<p class="minor">キーボードでは ↑／W で加速、↓／S で減速。スペースで一時停止、R でやり直し。画面上の「1×」でスロー再生。左上の「解説」で、タイヤの力を6枚のスライドで学べます。</p>
+</div>
+<div id="telemetry">
+<h3 id="dataTitle">いまの4本</h3>
+<p class="minor">点線はこの路面で静止したときの100。実線と数字は今のグリップの上限、矢印は必要な力です。</p>
+<div id="stats"></div><button id="seeTransfer" class="secondary">直線と右カーブを比べる</button>
+<h3>中央のGボール</h3>
+<p class="guideG" id="gComponents"></p>
+<p class="minor">ボールは体が持っていかれる向きです。右カーブでは左、減速では前へ。内側の円が0.5 G、外側が1 G。薄い線は直近約1.4秒の軌跡です。</p>
+<div class="data" id="accels"></div>
+<p id="explain" class="minor"></p>
+</div>
+
+<h3>輪の読み方</h3>
+<p>点線を基準に、荷重が増えると輪が広がり、減ると縮みます。この模型では、同じ路面で荷重が1.2倍になると、輪の半径も1.2倍です。</p>
+<p>矢印は車の進み方を変えるためにタイヤが必要とする力です。上は加速、下は減速、左右は曲がる力。必要な力が上限の7割に達すると輪は<b class="gold">黄</b>、限界に達すると<b class="red">赤</b>になります。はみ出した分の力は出せません。</p>
+<p>走行中は路面ごとに静止時のグリップを100とします。乾燥路と圧雪の「100」が表す力は違います。同じ力を求めると、滑りやすい路面ほど矢印が長くなります。</p>
+<p>同じカーブなら、速度が2倍になると曲がるのに必要な力は4倍。ブレーキを踏むと、止まる力と曲がる力でグリップを分け合います。</p>
+<details id="setup"><summary>実験設定・駆動方式</summary>
+<div class="opts">
+<label>駆動方式<select id="drive"><option>FF</option><option>FR</option><option selected>AWD</option></select></label>
+<div><label for="radius">最初のカーブ半径 <strong id="rv"></strong></label><input type="range" id="radius" min="15" max="100" value="25" step="1"></div>
+<div><label for="target">自動走行の速度 <strong id="sv"></strong></label><input id="target" type="range" min="0" max="90" value="30" step="1"></div>
+<div><label for="testA">前後加速度を試す <strong id="av"></strong></label><input id="testA" type="range" min="-6" max="3" value="0" step=".1"></div>
+<div id="loadSplit"></div><p class="minor">各軸の静止時の荷重を100として表示。半径を変えるとコース全体が拡大・縮小します。前後加速度だけは、この画面で試す一時的な値です。上の4つの円の変化を観察できます。</p>
+</div><button class="secondary" id="default">標準の圧雪コースに戻す</button></details>
+<details><summary>計算のしくみ・注意事項</summary>
+<p>車重1,500 kg、重心高0.55 m、ホイールベース2.65 m、トレッド1.55 m、静止時の前後配分は均等。前後と左右の荷重移動を考慮し、各輪で合力を摩擦円の範囲に制限します。簡単なモデルとして前後・左右で同じ摩擦係数を使います。実際の限界はきれいな円とは限りません。路面の摩擦係数は乾燥1.0、雨0.7、圧雪0.4、凍結0.15と仮定しました。</p>
+<p>目標の横加速度は速度の2乗 × コースの曲率に、コースへ戻る補正を加えたもの。横方向の要求を各輪に均等配分するため、カーブでは軽くなった内輪の負担率が上がりやすい設定です。制動力は前後7対3、駆動力は選んだ駆動輪で均等に分けます。</p>
+<p>実際に出せた力から速度と進路を更新します。車の向きは進行方向で近似し、独立したヨー運動、タイヤの舵角、ABSや横滑り防止装置は省略しています。Gボールは車の水平加速度と逆向きの成分を示します。傾斜や上下動は含みません。色の区分や数値は教材用の目安で、実車の安全速度や限界は判定できません。</p>
+<p class="minor">考え方の参考　<a href="https://research.chalmers.se/publication/548872/file/548872_Fulltext.pdf#page=180" target="_blank" rel="noopener">摩擦円の近似</a> ／ <a href="https://openstax.org/books/college-physics/pages/6-2-centripetal-acceleration" target="_blank" rel="noopener">向心加速度</a> ／ <a href="https://netyama.sakura.ne.jp/db/kuruma/200328.pdf" target="_blank" rel="noopener">自動車物理ノート</a></p>
+</details>
+<p class="minor" style="margin-top:15px">雪国支店附属・運転物理研究所　GRIP 100 v0.0.5</p>
+<button id="back" class="primary">コースに戻る</button>
+</div></dialog>
+<dialog id="result" aria-labelledby="resultTitle"><div class="body">
+<div class="flag num" id="ribbon"></div><h2 id="resultTitle"></h2><div class="data" id="summary"></div><p id="finding"></p>
+<button class="primary" id="again">もう一度走る</button><button class="secondary" id="easy">15 km/h で見てみる</button>
+</div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),scene=$('scene'),ctx=scene.getContext('2d',{alpha:false}),map=$('map').getContext('2d');
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,u)=>a+(b-a)*u,pi=Math.PI,sin=Math.sin,cos=Math.cos;
+const smooth=u=>(u=clamp(u,0,1),u*u*(3-2*u)),round=Math.round;
+const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+const names=['左前','右前','左後','右後'],roads=['乾燥','雨','圧雪','凍結'],mu=[1,.7,.4,.15];
+const options={road:2,drive:'AWD',speed:30,radius:25,rate:1,scenery:false};
+
+
+// 旧版と同じ諸元。距離 s はコース沿い、横ずれ e と方向差 psi は右を正とする。
+const m=1500,G=9.81,wb=2.65,cg=.55,tread=1.55,N0=m*G/4,roadHalf=3.85,limit=roadHalf-.93;
+const baseTurns=[[4,7,17,25],[47,8,39,-28.5],[114,7,20,23]];
+let course=[],turns=[],lengthM=0,objects=[],mapPoints=[],S,paused=false,auto=true,finished='',endTimer=0,preview=null;
+const hands={gas:new Set(),brake:new Set()};
+const randSeq=seed=>()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+function curvature(s){
+  for(const t of turns)if(s>=t.start&&s<=t.end) return smooth(Math.min(s-t.start,t.end-s)/t.ramp)/t.r;
+  return 0;
+}
+function point(s){
+  const i=clamp(Math.floor(s*2)+60,0,course.length-2),a=course[i],b=course[i+1],u=s*2+60-i;
+  return {x:mix(a.x,b.x,u),z:mix(a.z,b.z,u),h:mix(a.h,b.h,u)};
+}
+function build(){
+  const f=options.radius/25;
+  lengthM=170*f;
+  turns=baseTurns.map(([at,ramp,mid,r])=>({start:at*f,end:(at+2*ramp+mid)*f,r:r*f,ramp:ramp*f}));
+  course=[];let x=0,z=-30,h=0;
+  for(let s=-30;s<=lengthM+202;s+=.5){
+    course.push({x,z,h});const a=curvature(s+.25)*.5;
+    x+=sin(h+a*.5)*.5; z+=cos(h+a*.5)*.5; h+=a;
+  }
+  mapPoints=[];
+  const last=point(lengthM),angle=Math.atan2(last.x,last.z);
+  for(let i=0;i<=200;i++){
+    const p=point(lengthM*i/200);
+    mapPoints.push({x:p.x*sin(angle)+p.z*cos(angle),y:p.x*cos(angle)-p.z*sin(angle)});
+  }
+  const lo=Math.min(...mapPoints.map(p=>p.y)),hi=Math.max(...mapPoints.map(p=>p.y)),span=mapPoints[200].x;
+  for(const p of mapPoints){p.x=23+p.x/span*420;p.y=39+(p.y-lo)/(hi-lo)*100;}
+  objects=[];const rnd=randSeq(71023);
+  function put(s,r,type,size,variant=0){
+    const p=point(s),x=p.x+cos(p.h)*r,z=p.z-sin(p.h)*r;
+    if(Math.abs(r)>6){
+      for(let i=0;i<course.length;i+=4){
+        if((course[i].x-x)**2+(course[i].z-z)**2<30)return;
+      }
+    }
+    objects.push({x,z,h:p.h,s,r,type,size,variant});
+  }
+  for(const side of [-1,1]){
+    for(let row=0;row<4;row++)for(let u=-20;u<lengthM+110;u+=2.7+rnd()*4.7){
+      const r=6.6+row*5+rnd()*4.8;
+      put(u,side*r,'pine',4.2+row*1.15+rnd()*5.6,Math.floor(rnd()*4));
+    }
+    for(let u=-15;u<lengthM+75;u+=4+rnd()*7)put(u,side*(4.95+rnd()*1.7),'rock',.42+rnd()*.81,Math.floor(rnd()*3));
+    for(let u=-10;u<lengthM+45;u+=8)put(u,side*4.45,'post',1.02,side);
+  }
+}
+function newState(){
+  return {s:0,e:0,psi:0,v:options.speed/3.6,ax:0,ay:0,jerk:0,a:0,t:0,peak:0,hot:0,peakT:'',peakS:0,peakV:0,peakA:0,peakRoad:options.road,peakJerk:0,dist:0,tires:null,history:[]};
+}
+// 前後・左右の荷重移動を、実際に発揮できた加速度から反復して求める。
+function forces(v,k,a,road=options.road,drive=options.drive){
+  const lateral=v*v*k,fy=m*lateral/4;
+  let ax=0,ay=0,wheels=[];
+  for(let j=0;j<10;j++){
+    const pitch=ax*2*cg/(wb*G),roll=ay*2*cg/(tread*G);
+    const scale=Math.min(1,.98/Math.max(.001,Math.abs(pitch)+Math.abs(roll)));
+    let xa=0,ya=0;
+    for(let i=0;i<4;i++){
+      const front=i<2,left=!(i%2);
+      const load=N0*(1+scale*((front?-1:1)*pitch+(left?1:-1)*roll));
+      const share=a<0?(front?.35:.15):drive==='AWD'?.25:(front===(drive==='FF')?.5:0);
+      const fx=m*a*share,cap=mu[road]*load,need=Math.hypot(fx,fy),u=need/cap,gain=u<=1?1:1/u;
+      xa+=fx*gain/m;ya+=fy*gain/m;
+      wheels[i]={load,fx,fy,cap,u};
+    }
+    const done=Math.hypot(xa-ax,ya-ay)<.00001;ax=xa;ay=ya;if(done)break;
+  }
+  return {wheels,ax,ay,lateral,k,peak:Math.max(...wheels.map(w=>w.u))};
+}
+function query(state,a=state.a,where=state.s){
+  const k=curvature(where),L=7.3+.32*state.v;
+  const steering=clamp(k*cos(state.psi)/(1-k*state.e)-2*state.psi/L-state.e/(L*L),-.097,.097);
+  return forces(state.v,steering,a);
+}
+function level(u){return u>=1?2:u>=.70?1:0}
+function step(dt){
+  if(finished){
+    if(auto&&(endTimer-=dt)<=0)reset(true);
+    return;
+  }
+  const b=hands.brake.size>0,g=hands.gas.size>0;
+  const target=auto?0:b?(S.v>.005?-6:0):g?(S.v<25?3:0):-Math.min(.24,S.v*1.1);
+  if(auto)S.a=0;
+  else{
+    const delta=target-S.a,slope=(b||g)?(S.a*target<0?13:target<0?6:3.9):8;
+    S.a+=clamp(delta,-dt*slope,dt*slope);
+    S.a=clamp(S.a,-S.v/dt,(25-S.v)/dt);
+  }
+  const k=curvature(S.s);
+  const midS=S.s+dt*.5*S.v*cos(S.psi)/(1-k*S.e),km=curvature(midS);
+  const f=query(S,S.a,midS);
+  let v=clamp(S.v+f.ax*dt,0,25);if(v<.02&&(!g||b))v=0;
+  const avg=(S.v+v)/2,turn=S.v>.001?f.ay/S.v:0;
+  const vel=avg*cos(S.psi)/(1-km*S.e);
+  const omega=turn-km*vel;
+  S.e+=avg*sin(S.psi+omega*dt*.5)*dt;
+  S.s+=Math.max(0,vel)*dt;
+  S.psi+=omega*dt;S.v=v;if(!v&&S.a<0)S.a=0;
+  S.jerk=mix(S.jerk,Math.hypot(f.ax-S.ax,f.ay-S.ay)/dt,1-Math.exp(-dt/.21));
+  S.peakJerk=Math.max(S.peakJerk,S.jerk);
+  S.ax=f.ax;S.ay=f.ay;S.tires=f;S.dist+=avg*dt;S.t+=dt;recordG(f);
+  if(f.peak>S.peak){
+    S.peak=f.peak;S.peakS=S.s;S.peakA=S.a;S.peakT=f.wheels.flatMap((q,i)=>Math.abs(q.u-f.peak)<1e-7?[names[i]]:[]).join('・');S.peakRoad=options.road;S.peakV=v*3.6;
+    S.tight=gripReading(f.wheels.find(w=>w.u===f.peak),options.road);
+  }
+  if(f.peak>=1)S.hot+=dt;
+  if(Math.abs(S.e)>=limit||Math.abs(S.psi)>.94)end('out');
+  else if(S.s>=lengthM){S.s=lengthM;end('goal')}
+}
+function end(reason){
+  finished=reason;endTimer=reason==='goal'?1.9:3.1;
+  if(auto)return;
+  clearPedals();const ok=reason==='goal',clean=ok&&S.hot===0;
+  $('resultTitle').textContent=ok?'走行の振り返り':'コースの外側に出ました';
+  $('summary').innerHTML=datum('到達地点',round(S.s),'m')+datum('最も厳しい時',S.tight?round(S.tight.need)+' / '+round(S.tight.radius):'—','必要 / 上限')+datum('限界に達した時間',S.hot.toFixed(2),'秒');
+  const t=turns.findIndex(t=>S.peakS>=t.start&&S.peakS<=t.end);
+  const where=t<0?'直線':'第'+(t+1)+'カーブ';
+  $('finding').textContent=(S.peak>0?'一番負担が大きかったのは'+where+'の'+S.peakT+'。'+roads[S.peakRoad]+'で約'+round(S.peakV)+' km/hでした。':'')+
+   (clean?'もう一度、加減速のなめらかさも意識して走ってみよう。':S.peakA<-.6?'減速と旋回が重なると、タイヤが曲がるために使える力が減ります。次は少し手前で減速してみよう。':'次はゆっくり進入して、同じ場所で負担がどこまで下がるか比べよう。');
+  $('result').showModal();
+}
+
+// Acceleration felt by an occupant, plotted as inertial load in car axes.
+// Forward = up, right = right. Sign is opposite the actual acceleration.
+// No extra smoothing, so a paused reading matches the wheel/force calculation.
+const gMeter=$('ball').getContext('2d');
+function bodyG(f){
+  const lateral=-f.ay/G,front=-f.ax/G;
+  return {lateral,front,mag:Math.hypot(lateral,front)};
+}
+function recordG(f){
+  const samples=S.history;
+  if(!samples.length||S.t-samples[samples.length-1].time>=.039){
+    const v=bodyG(f);samples.push({time:S.t,x:v.lateral,y:-v.front});
+    while(samples.length>36)samples.shift();
+  }
+}
+function paintG(f){
+  const v=bodyG(f),g=gMeter,r=188;
+  const px=v.lateral*r,py=-v.front*r;
+  g.setTransform(1,0,0,1,260,260);g.clearRect(-260,-260,520,520);
+  g.lineCap='round';g.lineJoin='round';
+  const plate=g.createRadialGradient(0,0,0,0,0,194);
+  plate.addColorStop(0,'#213143');plate.addColorStop(1,'#0c1620');
+  oval(g,plate,0,0,r,r);
+  ringStroke(g,r,'#688198',2.8);ringStroke(g,r*.5,'#51677c',2.4);
+  for(let i=0;i<60;i++){
+    g.save();g.rotate(i*pi/30);
+    line(g,i%5?'#435769':'#89a2b6',i%5?1.9:3,0,-r+3,0,-r+(i%5?8:14));g.restore();
+  }
+  line(g,'#536b7e',2,-r,0,r,0);line(g,'#536b7e',2,0,-r,0,r);
+  // Marks only at exact physical values.
+  for(const k of [-1,1])for(let z=1;z<5;z++){
+    line(g,'#8194a4',2.3,k*r*z/5,-5,k*r*z/5,5);
+    line(g,'#8194a4',2.3,-5,k*r*z/5,5,k*r*z/5);
+  }
+  g.fillStyle='#b9cad8';g.textAlign='center';g.textBaseline='middle';
+  g.font='500 38px system-ui,sans-serif';
+  for(const [str,x,y] of [['左',-225,0],['右',225,0],['前',0,-224],['後',0,224]])g.fillText(str,x,y);
+  let a=null;
+  for(let i=0;i<S.history.length;i++){
+    const b=S.history[i];if(a){
+      const w=i/S.history.length;
+      line(g,'rgba(251,194,107,'+(.12+.52*w)+')',4+5*w,a.x*r,a.y*r,b.x*r,b.y*r);
+    }
+    a=b;
+  }
+  line(g,'#fac77887',3,0,0,px,py);
+  oval(g,'#e2edf7',0,0,5,5);
+  g.save();
+  g.shadowBlur=23;g.shadowColor='#ffba6170';
+  const sphere=g.createRadialGradient(px-7,py-10,1,px,py,23);
+  sphere.addColorStop(0,'#fffaed');sphere.addColorStop(.31,'#ffdc95');sphere.addColorStop(.75,'#f2ac46');sphere.addColorStop(1,'#b87526');
+  oval(g,sphere,px,py,22,22);g.restore();
+  updateText($('gNow'),v.mag.toFixed(2));
+  const d=v.mag<.015?'中央':(Math.abs(v.lateral)>.015?(v.lateral<0?'左':'右'):'')+(Math.abs(v.front)>.015?(v.front<0?'後':'前'):'');
+  const label='体感G '+d+' '+v.mag.toFixed(2)+' G。詳しい見方を開く';
+  if($('bodyReading').getAttribute('aria-label')!==label)$('bodyReading').setAttribute('aria-label',label);
+}
+function applyScenery(on){
+  options.scenery=on;$('stage').classList.toggle('scenic',on);
+  $('backdrop').setAttribute('aria-pressed',on);
+  $('backdrop').title=on?'背景を非表示':'背景を表示';
+  $('viewSwitch').textContent=on?'ON':'OFF';
+  $('scene').setAttribute('aria-label',(on?'雪景色':'計測用グリッド')+'のコース上で、白い車とその向きを表示');
+  dirty=true;
+}
+$('backdrop').onclick=()=>applyScenery(!options.scenery);
+$('bodyReading').onclick=()=>{
+  showHelp(true);
+  const modal=$('help'),heading=$('gComponents').previousElementSibling;
+  modal.scrollTop=Math.max(0,heading.getBoundingClientRect().top-modal.querySelector('.dHeader').getBoundingClientRect().bottom-12);
+};
+function drawMap(){
+  const g=map;
+  g.clearRect(0,0,480,164);
+  const i=clamp(S.s/lengthM*200,0,200),a=mapPoints[Math.floor(i)],b=mapPoints[Math.min(200,Math.ceil(i))];
+  const x=mix(a.x,b.x,i%1),y=mix(a.y,b.y,i%1);
+  g.lineCap='round';g.lineJoin='round';
+  function path(end,ink,width){
+    g.beginPath();
+    for(let j=0;j<=end;j++){const m=mapPoints[j];g.lineTo(m.x,m.y)}
+    if(end<200)g.lineTo(x,y);
+    g.lineWidth=width;g.strokeStyle=ink;g.stroke();
+  }
+  path(200,'#0b1824b5',22);path(200,'#94acbe',10);path(i,'#86d7ec',11);
+  oval(g,'#081727',x,y,22,22);oval(g,'#f3fafc',x,y,15,15);
+}
+
+
+let W=0,H=0,dpr=1,cx,cy,horizon,dist,camX,camZ,cs,sn,camHeading;
+let sky=null,skyW=0,skyH=0,skyRoad=-1;
+// Radius, vertical and transverse demand use a shared unit for all four wheels.
+function gripReading(w,road){
+  const unit=mu[road]*N0/100;
+  return {radius:w.cap/unit,x:w.fy/unit,y:-w.fx/unit,
+    need:Math.hypot(w.fx,w.fy)/unit,u:w.u};
+}
+const ringInk='#63d8c4',cautionInk='#efba69',limitInk='#ff8078',forceInk='#f1f8ff';
+const dialHalf=192, dialSize=dialHalf*2;
+function gripMeter(i,kind){
+  const el=document.createElement(kind==='wheel'?'button':'div');
+  el.className=kind;
+  if(kind==='wheel'){
+    el.type='button';el.title=names[i]+'の輪を詳しく見る';
+    el.onclick=()=>showHelp(true);
+  }
+  el.innerHTML='<div class="gLabel"><span>'+names[i]+'</span><b class="num">100</b></div><canvas class="gRing" width="384" height="384" aria-hidden="true"></canvas>';
+  const g=el.querySelector('canvas').getContext('2d');
+  if(kind==='wheel'){
+    const t=document.createElement('small');t.innerHTML='必要 <span></span>';
+    el.querySelector('.gLabel').append(t);
+  }
+  if(kind==='stat'){
+    const t=document.createElement('div');t.className='measure';
+    t.innerHTML='<span>必要 <b class="num"></b></span><span class="state"></span>';
+    el.append(t);
+  }
+  return {el,g,value:el.querySelector('.gLabel b'),request:el.querySelector('small span'),demand:el.querySelector('.measure b'),state:el.querySelector('.state'),i};
+}
+function ringStroke(g,r,c,w,pattern=[]){
+  g.beginPath();g.arc(0,0,r,0,2*pi);g.strokeStyle=c;g.lineWidth=w;
+  g.setLineDash(pattern);g.stroke();g.setLineDash([]);
+}
+function renderRing(g,v){
+  const rad=v.radius,atLimit=v.u>=1,edge=atLimit?limitInk:v.u>=.7?cautionInk:ringInk;
+  const vector=atLimit?'#ff776e':forceInk;
+  g.setTransform(1,0,0,1,dialHalf,dialHalf);
+  g.clearRect(-dialHalf,-dialHalf,dialSize,dialSize);
+  g.lineJoin='round';g.lineCap='round';
+  // Keep the dashed scale fixed even when the vehicle saturates a tyre.
+  const fade=g.createRadialGradient(0,0,0,0,0,rad);
+  fade.addColorStop(0,edge+'09');fade.addColorStop(.7,edge+'16');fade.addColorStop(1,edge+'44');
+  oval(g,fade,0,0,rad,rad);
+  line(g,'#bfd9ee52',3.4,0,-150,0,150);
+  line(g,'#bfd9ee52',3.4,-150,0,150,0);
+  for(let k=0;k<4;k++){
+    line(g,'#b8d4ec75',4,0,-150,0,-138);
+    g.rotate(pi/2);
+  }
+  ringStroke(g,100,'#d3e1f5ea',5.5,[8,15.27]);
+  ringStroke(g,rad,edge+'22',21);
+  ringStroke(g,rad,edge,9.5);
+  // An arrow is requested force. Its tip may pass the live ring.
+  // Only the graphic is shortened at the bezel. The numeric value is never capped.
+  if(v.need>0){
+    const r=Math.min(181,v.need),ang=Math.atan2(v.y,v.x),tip=Math.min(33,r*.62);
+    g.save();g.rotate(ang);
+    if(r<39){
+      // A short request still shows its direction, without moving its endpoint.
+      const half=Math.min(15,r*.9);
+      poly(g,vector,[r,0,0,-half,0,half]);
+    }else{
+      const shaft=Math.min(15,r*.34);
+      const path=[r,0,r-tip,tip*.65,r-tip*.82,shaft*.5,0,shaft*.5,0,-shaft*.5,r-tip*.82,-shaft*.5,r-tip,-tip*.65];
+      poly(g,vector,path,'#081321',5);
+      poly(g,vector,path);
+      if(v.need>181)line(g,vector,8,151,-24,170,0,151,24);
+    }
+    g.restore();
+  }
+  if(v.need<.01||v.need>=39){
+    oval(g,'#081625',0,0,11,11);oval(g,'#f7fcff',0,0,7,7);
+  }
+}
+function setRing(n,w,road){
+  const v=gripReading(w,road);
+  // Do not redraw a steady reading when the world around the car is moving.
+  const key=[v.radius.toFixed(2),v.x.toFixed(2),v.y.toFixed(2),level(v.u)].join('/');
+  if(n.key===key)return;
+  n.key=key;
+  const now=round(v.radius),request=round(v.need);
+  const status=v.u>1?'限界超え':v.u===1?'限界':v.u>=.7?'縁に近い':'余裕あり';
+  updateText(n.value,now);
+  n.el.classList.toggle('hot',v.u>=1);
+  n.el.classList.toggle('alert',v.u>=.7&&v.u<1);
+  if(n.request)updateText(n.request,request);
+  const label=names[n.i]+'、グリップ '+now+'、必要な力 '+request+'、'+status;
+  if(n.el.tagName==='BUTTON')n.el.setAttribute('aria-label',label+'。詳細を開く');
+  if(n.demand){
+    updateText(n.demand,request);
+    updateText(n.state,status);
+    n.state.style.color=v.u>=1?limitInk:v.u>=.7?cautionInk:'#c6d5e4';
+  }
+  renderRing(n.g,v);
+}
+const nodes=names.map((n,i)=>{
+  const meter=gripMeter(i,'wheel');$('gauges').append(meter.el);return meter;
+});
+const detailNodes=names.map((n,i)=>{
+  const meter=gripMeter(i,'stat');$('stats').append(meter.el);return meter;
+});
+const lessonNodes=names.map((n,i)=>{
+  const meter=gripMeter(i,'sampleRing');$('labCar').querySelector('.samples').append(meter.el);return meter;
+});
+function size(){
+  const r=$('stage').getBoundingClientRect();
+  W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2,Math.max(1,2000/W));
+  scene.width=round(W*dpr);scene.height=round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  sky=null;dirty=true;
+}
+function canvas(w,h){
+  const c=document.createElement('canvas');c.width=w;c.height=h;return c;
+}
+function grad(c,x,y,X,Y,stops){
+  const gr=c.createLinearGradient(x,y,X,Y);
+  stops.forEach((v,i)=>Array.isArray(v)?gr.addColorStop(v[0],v[1]):gr.addColorStop(i/(stops.length-1),v));return gr;
+}
+function poly(c,col,pts,stroke,w=1){
+  c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
+  c.closePath();if(col){c.fillStyle=col;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
+}
+function line(c,col,w,...pts){
+  c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
+  c.strokeStyle=col;c.lineWidth=w;c.stroke();
+}
+function oval(c,color,x,y,a,b){
+  c.beginPath();c.ellipse(x,y,a,b,0,0,pi*2);c.fillStyle=color;c.fill();
+}
+function rect(c,color,x,y,w,h,r=0){
+  c.fillStyle=color;
+  if(r){c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}else c.fillRect(x,y,w,h);
+}
+
+// Snow on the outward ends of branch fans. Cache each species and camera depth.
+function spriteTree(j){
+ const c=canvas(310,550),g=c.getContext('2d'),rand=randSeq(3617+2317*j);
+ g.translate(155,540);g.scale(.82+.045*j,1);
+ rect(g,'#463b34',-6,-491,12,491);
+ rect(g,'#716967',0,-501,4,500);
+ g.lineCap='round';
+ const main=['#16303c','#14313c','#143138','#233b48'][j];
+ for(let l=0;l<19;l++){
+  const u=(l+1)/19,yy=-120-u*381,reach=(1-u*.93)*137;
+  const branches=8+Math.floor(rand()*5);
+  for(let k=0;k<branches;k++){
+   const a=k*2.39+l*.8,depth=Math.sin(a),dx=cos(a)*reach*(.58+.47*rand()),dy=(55+29*rand()+38*depth)*(1.2-u);
+   const base=yy-11*rand(),lift=18+10*rand(),nstep=12-l*.23;
+   const side=dx>0?1:-1;
+   const tone=(depth>0)?main:'#2b4650';
+   for(let i=0;i<nstep;i++){
+    const w=i/nstep,weight=(1.1-w*.39)*(1.1-u*.39);
+    const x=dx*w,y=base+dy*w+Math.sin(w*pi)*lift;
+    const light=clamp((cos(a)*.18+rand()*.55+depth*.22+u*.23),0,.999);
+    const fir=['#122935',tone,'#304748','#355461'][Math.floor(light*4)];
+    const snow=['#587287','#7b91a5','#a5bac9','#cadee9','#e6f2fa','#f6fcff'][Math.floor(light*6)];
+    const span=weight*(13+rand()*12);
+    line(g,fir,weight*6.4,x,y,x+span*side,y+12*weight);
+    for(let p=0;p<6;p++){
+     const tx=x+rand()*span*side,ty=y+rand()*weight*12;
+     line(g,fir,weight*1.85,tx,ty,tx+(rand()-.34)*side*21*weight,ty+rand()*weight*19);
+    }
+    if(rand()>.09+j*.065){
+     const sy=y-weight*(rand()*7+1);
+     line(g,snow,6*weight,x,sy,x+span*side*.7,sy+rand()*weight*9);
+     oval(g,snow,x,sy+1,weight*(4+rand()*5),4*weight);
+     line(g,'#feffff8a',1.7*weight,x-1,sy-3*weight,x+side*span*.6,sy+weight*rand()*3);
+    }
+   }
+  }
+ }
+ return c;
+}
+let trees=null;
+function texture(src){
+ const img=new Image();
+ img.onload=()=>{sky=null;dirty=true};
+ img.src=src;return img;
+}
+const carViews=texture('gfx/pearl.webp'),ridge=texture('gfx/ridge.webp'),coupe=texture('gfx/neutral.webp');
+function makeSky(){
+ const d=Math.min(1.65,dpr,4700/Math.max(W+H*1.34,H*2.86));
+ skyW=Math.max(W+H*1.34,H*2.86);
+ skyH=H*.318;sky=canvas(Math.ceil(skyW*d),Math.ceil(skyH*d));skyRoad=options.road;
+ const g=sky.getContext('2d');g.scale(d,d);
+ rect(g,grad(g,0,0,0,skyH,['#618ab2','#e9f2ff','#d3e0ed']),0,0,skyW,skyH);
+ if(ridge.naturalWidth)g.drawImage(ridge,0,0,skyW,skyH);
+ if(options.road===1)rect(g,'#33475891',0,0,skyW,skyH);
+ if(options.road===3)rect(g,'#5382ae25',0,0,skyW,skyH);
+ rect(g,grad(g,0,skyH*.73,0,skyH,['#d3e0ed00','#d3e0ed']),0,skyH*.73,skyW,skyH*.27+1);
+}
+// Transparent contact-shadow texture
+const shadow=(()=>{
+ const s=canvas(300,168),g=s.getContext('2d');
+ g.scale(1,.56);const v=g.createRadialGradient(150,150,0,150,150,145);
+ v.addColorStop(0,'#15324ea1');v.addColorStop(.26,'#14345a83');v.addColorStop(.68,'#1a3f6335');v.addColorStop(1,'#16315300');
+ rect(g,v,0,0,300,300);return s;
+})();
+const grain=(()=>{
+ const c=canvas(300,300),g=c.getContext('2d'),r=randSeq(723),im=g.createImageData(300,300);
+ for(let i=0;i<im.data.length;i+=4){
+  let v=r()>.52?230:13;im.data.set([v,v+2,v+6,Math.floor(r()**2*22)],i)
+ }
+ g.putImageData(im,0,0);return c;
+})();
+function rails(bands){
+ const g=ctx;
+ for(const side of [-1,1]){
+  const lines=[];
+  for(let j=0;j<bands.length;j++){
+   let b=bands[j],q=b.at(side*4.18);
+   if(q.z< -dist*.84)continue;
+   if(q.y>H*2.65)continue;
+   lines.push(q);
+   if(b.s%3===0) {
+    line(g,'#506175',Math.max(.65,q.scale*.105),q.x,q.y,q.x,q.y-q.scale*.54);
+    line(g,'#e6edf2',Math.max(.3,q.scale*.05),q.x-side*.033*q.scale,q.y,q.x-side*.033*q.scale,q.y-q.scale*.54);
+   }
+  }
+  function layer(a,b,col){
+    g.beginPath();
+    for(let j=0;j<lines.length;j++){const p=lines[j];g.lineTo(p.x,p.y-p.scale*a)}
+    for(let j=lines.length-1;j>=0;j--){const p=lines[j];g.lineTo(p.x,p.y-p.scale*b)}
+    g.closePath();g.fillStyle=col;g.fill();
+  }
+  layer(.315,.568,'#758697');layer(.317,.34,'#415368');layer(.346,.395,'#c7d2db');
+  layer(.40,.439,'#637588');layer(.46,.523,'#a4b3c0');layer(.537,.588,'#f8fbff');
+ }
+}
+
+
+
+// Elevated follow camera. Ground plane and rendered car share the same lens.
+// Heights in metres, +z is ahead, +x is the driver's right.
+const lensD=Math.hypot(8,9),elevationSin=9/lensD,elevationCos=8/lensD;
+const observerAngles=[0];
+for (const a of [2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,36,40,45,50,56,64,72,84]) {
+  observerAngles.unshift(-a);observerAngles.push(a);
+}
+let bodyAngle=0,camOffset=0,ppm=1;
+function view(){
+  const center=point(S.s),behind=point(S.s-Math.min(6.3,options.radius*.27));
+  const angle=center.h+S.psi;
+  camHeading=behind.h;
+  cs=cos(camHeading);sn=sin(camHeading);
+  bodyAngle=angle-camHeading;
+  camX=center.x+cos(center.h)*S.e;camZ=center.z-sin(center.h)*S.e;
+  const lead=point(S.s+6.2).h-camHeading;
+  ppm=Math.min(H*.094,W*.0735,57);
+  cx=W*.5-Math.min(H,W)*clamp(lead*.20,-.142,.142)+clamp(S.e*.026,-.07,.07)*Math.min(W,H);
+  // Leave the rear of the car clear of the caption in compact portrait layouts.
+  cy=W>=530&&H<194?H*.635:Math.min(H*.675,H-(W>800?48:37)-ppm*1.93);
+  dist=lensD/elevationCos;
+  horizon=cy-ppm*dist*elevationSin;
+}
+function projectRel(lateral,forward,up=0){
+  const scale=ppm*lensD/Math.max(1.6,lensD+forward*elevationCos-up*elevationSin);
+  return {x:cx+scale*lateral,y:cy-scale*(forward*elevationSin+up*elevationCos),z:forward,scale};
+}
+function proj(x,z){
+  const dx=x-camX,dz=z-camZ;
+  return projectRel(cs*dx-sn*dz,sn*dx+cs*dz);
+}
+function localPoint(x,z,up=0){
+  return projectRel(x*cos(bodyAngle)+z*sin(bodyAngle),-x*sin(bodyAngle)+z*cos(bodyAngle),up);
+}
+function stripAt(s){
+  const v=point(s),rx=cos(v.h),rz=-sin(v.h);
+  return (r)=>proj(v.x+r*rx,v.z+r*rz);
+}
+function quad(a,b,c,d,col){poly(ctx,col,[a.x,a.y,b.x,b.y,c.x,c.y,d.x,d.y]);}
+function spine(points,col,width,dash=[]){
+  if(!points.length)return;
+  ctx.beginPath();ctx.setLineDash(dash);for(const p of points)ctx.lineTo(p.x,p.y);
+  ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([]);
+}
+function groundGrid(){
+  const g=ctx;
+  rect(g,grad(g,0,0,0,H,['#1f2f3c','#142332','#101d2a']),0,0,W,H);
+  // This grid stays fixed to the road coordinate system as the camera turns.
+  const spacing=2.5;
+  const ax=Math.round(camX/spacing)*spacing,az=Math.round(camZ/spacing)*spacing;
+  const segment=(a,b)=>{
+    if(a.z < -11&&b.z < -11)return;
+    if(a.z< -11||b.z< -11){
+      const k=(-11-a.z)/(b.z-a.z),cut=projectRel(mix((a.x-cx)/a.scale,(b.x-cx)/b.scale,k),-11);
+      if(a.z< -11)a=cut;else b=cut;
+    }
+    line(g,'#7ba7be24',.85,a.x,a.y,b.x,b.y);
+  };
+  for(let j=-27;j<=27;j++){
+    segment(proj(ax+j*spacing,az-80),proj(ax+j*spacing,az+80));
+    segment(proj(ax-80,az+j*spacing),proj(ax+80,az+j*spacing));
+  }
+  rect(g,grad(g,0,0,0,H*.83,['#132231c9','#1526374c','#12213500']),0,0,W,H*.83);
+}
+function road(){
+  const g=ctx,snow=options.road===2,icy=options.road===3,rain=options.road===1;
+  const outside=options.scenery;
+  const tone=[['#516273','#414f5c','#313e4a'],['#4b5e72','#354858','#263744'],['#647b8e','#4e6476','#415567'],['#608098','#44657b','#385368']];
+  const painted=outside?[['#788996','#4d5963','#343f49'],['#617385','#384e60','#273b4f'],['#c5d3dc','#b6c5d2','#91a6b8'],['#abc5d5','#94adbf','#688da7']]:tone;
+  const surf=grad(g,0,0,0,H,painted[options.road]);
+  if(outside){
+    if(!trees)trees=[0,1,2,3].map(spriteTree);
+    if(!sky||skyRoad!==options.road)makeSky();
+    rect(g,grad(g,0,0,0,H,['#d1e0ed','#dbe7f3','#a6bacd']),0,0,W,H);
+    g.drawImage(sky,(W-skyW)*.5-clamp(camHeading,-1.4,1.4)*H*.46,0,skyW,skyH);
+  }else groundGrid();
+  const bands=[];
+  for(let s=Math.floor(S.s)-11;s<S.s+95;s+=.5){
+    const at=stripAt(s),p=at(0);
+    if(p.z< -11||p.y>H*3)continue;
+    bands.push({s,at,p});
+    if(p.y< -H*.7)break;
+  }
+  function ribbon(r1,r2,color){
+    g.beginPath();
+    for(let i=0;i<bands.length;i++){const p=bands[i].at(r1);g.lineTo(p.x,p.y)}
+    for(let i=bands.length-1;i>=0;i--){const p=bands[i].at(r2);g.lineTo(p.x,p.y)}
+    g.closePath();g.fillStyle=color;g.fill();
+  }
+  g.save();g.shadowBlur=18;g.shadowColor=outside?'#526779b0':'#030c17c0';g.shadowOffsetY=7;
+  ribbon(-4.16,4.16,outside?'#8195aa':'#263747');g.restore();
+  ribbon(-4.12,4.12,outside?'#d8e0e7':'#546879');
+  ribbon(-3.85,3.85,surf);
+  for(const side of [-1,1]){
+    ribbon(side*3.82,side*3.63,'#192e4838');
+    ribbon(side*3.53,side*3.63,outside?'#f2f9ff':'#e1edf7c1');
+    ribbon(side*4.05,side*4.11,'#eefaff78');
+    for(const t of [.795,2.35]){
+      const light=outside&&(snow||icy);
+      ribbon(side*(t-.258),side*(t+.258),light?'#465d7a26':'#0614260b');
+      ribbon(side*(t-.192),side*(t+.192),light?'#59748a1e':'#0d1e2e0a');
+      if(outside)ribbon(side*(t-.255),side*(t-.21),'#f8fcff38');
+    }
+  }
+  const trailColor=outside&&(snow||icy)?'#266687':'#97e6f5';
+  for(let i=1;i<bands.length;i++){
+    const {s,p,at:a}=bands[i],b=bands[i-1].at;
+    if(p.y>H*1.4||p.x< -p.scale*6||p.x>W+p.scale*6)continue;
+    if((s+100)%3.5<1.5){
+      quad(a(-.045),b(-.045),b(.045),a(.045),outside?'#f6fcffcc':'#e7f5ff9c');
+    }
+    if(s%5===0)for(const side of [-1,1]){
+      let a1=a(side*3.82),a2=a(side*4.10);
+      line(g,'#eafaffb0',Math.max(1,p.scale*.085),a1.x,a1.y,a2.x,a2.y);
+    }
+  }
+  const path=bands.filter(b=>b.s>S.s-11&&b.s<S.s+11).map(b=>b.p);
+  g.save();g.globalAlpha=.37;spine(path,trailColor,1.4);g.restore();
+  for(const end of [0,lengthM]){
+    if(Math.abs(S.s-end)>32)continue;
+    const a=stripAt(end);
+    if(a(0).z< -8)continue;
+    for(const side of [-1,1]){
+      const q=a(3.5*side),t=a(2.8*side);
+      line(g,'#f2faff9c',2.4,q.x,q.y,t.x,t.y);
+    }
+  }
+  if(outside){
+    rails(bands);
+    const list=[];
+    for(const o of objects){
+      if(o.s<S.s-17||o.s>S.s+72)continue;
+      const p=proj(o.x,o.z);if(p.z< -8||p.z>69)continue;
+      const h=o.size*p.scale*(o.type==='pine'?.61:.74);
+      if(p.x< -h*.48||p.x>W+h*.48||p.y>H+h||p.y< -3)continue;
+      if(o.s>S.s+13&&(o.s-S.s)>p.z*1.58+2)continue;
+      if(o.type==='pine'&&Math.abs(p.x-cx)<h*.26+ppm*1.2&&p.y>cy-2*ppm)continue;
+      list.push({o,p,h});
+    }
+    list.sort((a,b)=>b.p.z-a.p.z);
+    for(let item of list)drawObject(item);
+    if(rain)rect(g,'#1c304439',0,0,W,H);
+    rect(g,grad(g,0,0,0,.3*H,['#cfe1f58c','#f1f8ff00']),0,0,W,.3*H);
+  }else{
+    rect(g,grad(g,0,0,0,.23*H,['#0c182957','#14223100']),0,0,W,H*.23);
+  }
+  g.save();g.globalAlpha=.39;rect(g,g.createPattern(grain,'repeat'),0,0,W,H);g.restore();
+}
+function drawObject({o,p,h}){
+  const g=ctx,a=p.x,b=p.y;
+  if(o.type==='pine'){
+    g.drawImage(shadow,a-h*.67,b-h*.072,h*.94,h*.162);
+    if(p.z>18)g.globalAlpha=clamp(1-(p.z-18)/60,.22,1);
+    g.drawImage(trees[o.variant],a-h*.282,b-h*.982,h*.564,h);
+    g.globalAlpha=1;return;
+  }
+  if(o.type==='rock'){
+    g.drawImage(shadow,a-h*1.98,b-h*.81,h*3.4,h*1.5);
+    oval(g,grad(g,a,b-h*.56,a+h*.15,b+.02*h,['#91aabc','#f2f7fb']),a,b-h*.21,h*.92,h*.42);return;
+  }
+  if(o.type==='post'){
+    rect(g,'#57697a',a-h*.07,b-h,h*.14,h);rect(g,'#f2f8ff',a-h*.055,b-h,h*.092,h);
+    rect(g,'#da7755',a-h*.074,b-h,h*.148,h*.18);
+  }
+}
+function vehicle(f){
+  const g=ctx,size=5.85*ppm;
+  const heading=bodyAngle*180/pi;
+  let frame=0;
+  for(let i=1;i<observerAngles.length;i++)if(Math.abs(heading-observerAngles[i])<Math.abs(heading-observerAngles[frame]))frame=i;
+  const dx=(heading-observerAngles[frame])*pi/180;
+  const patch=[[-.93,-1.84],[-.95,1.83],[-.7,2.1],[.7,2.1],[.95,1.83],[.93,-1.84],[.78,-2.1],[-.78,-2.1]];
+  const shadowPoly=patch.flatMap(([x,z])=>{const p=localPoint(x,z);return [p.x,p.y]});
+  g.save();g.shadowColor='#020b18af';g.shadowBlur=ppm*.41;g.shadowOffsetX=-ppm*.17;g.shadowOffsetY=ppm*.27;
+  poly(g,'#09111dcf',shadowPoly);g.restore();
+  // Body centreline, on the ground. Its orientation is independent of the camera.
+  const direction=[localPoint(0,1.8),localPoint(0,4.1)];
+  const tint=options.scenery?'#095069':'#b5f6ff';
+  spine(direction,tint,Math.max(1.65,.072*ppm));
+  const nose=localPoint(0,4.14);
+  oval(g,tint,nose.x,nose.y,Math.max(2,ppm*.116),Math.max(2,ppm*.116));
+  if(carViews.naturalWidth){
+    g.save();g.translate(cx,cy);g.rotate(dx*elevationSin);
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+    g.drawImage(carViews,frame%7*336,Math.floor(frame/7)*336,336,336,-size/2,-size/2,size,size);
+    g.restore();
+  }else if(coupe.naturalWidth){
+    g.save();g.translate(cx,cy);g.rotate(bodyAngle);g.drawImage(coupe,-ppm*1.14,-ppm*2.09,ppm*2.28,ppm*3.72);g.restore();
+  }
+  if(S.a<-.4||hands.brake.size){
+    g.save();g.shadowBlur=ppm*.34;g.shadowColor='#ff1705';
+    for(const s of [-1,1]){
+      const lens=[localPoint(s*.29,-2.15,.74),localPoint(s*.53,-2.155,.76),localPoint(s*.76,-2.10,.78)];
+      spine(lens,'#ff2814',ppm*.103);spine(lens,'#ffb3a3',ppm*.038);
+    }
+    spine([localPoint(-.23,-1.63,1.45),localPoint(.23,-1.63,1.45)],'#ff3727',ppm*.06);g.restore();
+  }
+}
+
+
+function weather(){
+  const g=ctx,rain=options.road===1;
+  if(options.road===0||options.road===3)return;
+  const rnd=randSeq(853);
+  for(let i=0;i<Math.min(166,W*H*.00021);i++){
+    const r=.52+rnd()**3*1.82;
+    const y=((rnd()+S.t*(rain?.72:.032)*r+S.dist*.0021*r)%1)*H;
+    const x=((rnd()+2.8+sin(i+S.t*.71)*.012+S.t*(rain?-.07:.018)-camHeading*.32)%1)*W;
+    if(rain)line(g,'#cff2ff61',.85,x,y,x-3,y+r*9);else oval(g,'#ffffffbf',x,y,r,r);
+  }
+}
+
+// Instruments, playback and user input
+let dirty=true,oldCoach='',then=0,credit=0;
+function updateText(el,t){t=String(t);if(el.textContent!==t)el.textContent=t}
+function refreshButtons(){
+  for(const b of $('surface').children)b.setAttribute('aria-pressed',+b.dataset.road===options.road);
+  for(const b of $('presets').children)b.setAttribute('aria-pressed',auto&&+b.dataset.k===options.speed);
+  $('rate').textContent=options.rate+'×';$('rate').classList.toggle('changed',options.rate!==1);
+  $('rate').setAttribute('aria-label','再生速度 '+options.rate+'倍');
+  $('mode').textContent=auto?'自動走行':'自分で運転';
+  $('mode').style.color=auto?'#e4edf3':'#9edcf0';
+  $('pause').classList.toggle('changed',paused);$('pause').innerHTML=svg(paused?'playIcon':'pauseIcon');
+  $('pauseInfo').hidden=!paused;
+  $('pause').title=paused?'走行を再開':'一時停止';$('pause').setAttribute('aria-label',$('pause').title);
+  dirty=true;
+}
+function coach(f){
+  let title,text,icon='steer',style='';
+  const i=turns.findIndex(t=>S.s>=t.start&&S.s<=t.end);
+  const next=turns.find(t=>t.start>S.s),near=next&&next.start-S.s<=20;
+  const t=i>=0?turns[i]:near?next:null,side=t&&t.r>0?'右':'左';
+  const turn=side+'カーブ';
+  const over=f.peak>=1;
+  if(finished){
+    title=finished==='goal'?'走行完了':'コース外';icon='warning';
+    style=finished==='goal'?'':'danger';
+    text=finished==='goal'?(S.hot>0?'限界に達した時間 '+S.hot.toFixed(1)+'秒':'四輪とも余裕あり'):'速度を落として比較';
+  }else if(S.v<.05){
+    title='停車中';text=auto?'速度を選んでスタート':'アクセルを押してスタート';
+  }else if(over){
+    title=f.peak>1?'限界超え':'限界到達';icon='warning';style='danger';
+    text=S.a<-.6?(i>=0?'減速と旋回で力が足りない':'ブレーキの力が大きすぎる'):S.a>.6?'加速でグリップが足りない':Math.abs(S.e)>.22?'カーブの外側へふくらむ':'曲がる力が足りない';
+  }else if(S.a<-.58){
+    title='ブレーキ';icon='brakeIcon';text='前に荷重、後ろの輪が縮む';
+  }else if(S.a>.48){
+    title='加速中';icon='gasIcon';text='後ろに荷重、前の輪が縮む';
+  }else if(i>=0){
+    title=turn+'  R'+(Math.round(Math.abs(t.r)*10)/10)+' m';icon=side==='右'?'right':'left';
+    if(f.peak>=.7)style='warn';
+    const loaded=f.ay>0?'左':'右',light=f.ay>0?'右':'左';
+    text=Math.abs(f.ay)<.08?'左右の輪を見比べよう':loaded+'に荷重、'+light+'の輪が縮む';
+  }else if(near){
+    title='この先'+turn;icon=side==='右'?'right':'left';text='Gボールと左右の輪を比較';
+  }else if(lengthM-S.s<25){
+    icon='flag';title='最終直線';text='点線は静止時の100';
+  }else{
+    icon='steer';title='直線';text='点線の輪が基準の100';
+  }
+  const k=title+icon+text+style;
+  if(k!==oldCoach){
+    oldCoach=k;$('coach').className=style;
+    $('topic').innerHTML=svg(icon)+title;$('tip').textContent=text;
+  }
+}
+function updateHUD(f){
+  updateText($('speed'),round(S.v*3.6));updateText($('remain'),Math.ceil(Math.max(0,lengthM-S.s)));
+  nodes.forEach((n,i)=>setRing(n,f.wheels[i],options.road));
+  paintG(f);coach(f);drawMap();
+  if(!auto){
+    $('gas').style.setProperty('--push',Math.max(0,S.a/3*100)+'%');
+    $('brake').style.setProperty('--push',Math.max(0,-S.a/6*100)+'%');
+  }
+}
+function draw(){
+  if(W<=0||H<=0)return;
+  const f=query(S);view();road();if(options.scenery)weather();vehicle(f);updateHUD(f);
+  dirty=false;
+}
+function inputRefresh(){
+  if(finished){reset(true);return}
+  S.history=[];S.tires=query(S);S.ax=S.tires.ax;S.ay=S.tires.ay;S.jerk=0;dirty=true;refreshButtons();
+}
+function reset(isAuto=true){
+  clearPedals();if($('result').open)$('result').close();
+  auto=isAuto;S=newState();finished='';endTimer=0;credit=0;paused=false;inputRefresh();
+}
+function cruise(speed){
+  options.speed=+speed;clearPedals();S.v=options.speed/3.6;auto=true;S.a=0;inputRefresh();
+}
+function clearPedals(){
+  for(const key of ['gas','brake']){hands[key].clear();$(key).classList.remove('held')}
+  dirty=true;
+}
+function pause(){
+  if(school.open||$('help').open||$('result').open)return;
+  paused=!paused;clearPedals();credit=0;refreshButtons();
+}
+function pedal(key,on,id){
+  if(on){
+    if(school.open||$('help').open||$('result').open)return;
+    if(finished)reset(false);
+    if(auto||paused){auto=false;paused=false;refreshButtons()}
+    hands[key].add(id);
+  }else hands[key].delete(id);
+  $(key).classList.toggle('held',!!hands[key].size);dirty=true;
+}
+for(const key of ['gas','brake']){
+  const el=$(key);
+  el.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);pedal(key,true,e.pointerId);
+  });
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,e=>pedal(key,false,e.pointerId));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.addEventListener('click',e=>{
+    if(e.detail===0){pedal(key,true,'a11y');setTimeout(()=>pedal(key,false,'a11y'),390)}
+  });
+}
+const keys={ArrowUp:'gas',ArrowDown:'brake',KeyW:'gas',KeyS:'brake'};
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||school.open||$('help').open||$('result').open)return;
+  if(keys[e.code]){e.preventDefault();if(!e.repeat)pedal(keys[e.code],true,e.code)}
+  else if(e.code==='Space'&&!e.repeat){e.preventDefault();pause()}
+  else if(e.code==='KeyR'&&!e.repeat)reset(auto);
+});
+window.addEventListener('keyup',e=>{if(keys[e.code])pedal(keys[e.code],false,e.code)});
+function release(){
+  clearPedals();if(!auto&&!finished&&!paused&&!school.open&&!$('help').open)pause();then=0;
+}
+window.addEventListener('blur',release);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release();then=0});
+for(const b of $('surface').children)b.onclick=()=>{options.road=+b.dataset.road;inputRefresh()};
+for(const b of $('presets').children)b.onclick=()=>cruise(b.dataset.k);
+$('rate').onclick=()=>{options.rate=options.rate===1?.5:options.rate===.5?.25:1;refreshButtons()};
+$('restart').onclick=()=>reset(auto);$('pause').onclick=pause;$('pauseInfo').onclick=pause;
+$('again').onclick=()=>reset(false);$('easy').onclick=()=>{options.speed=15;reset(true)};
+$('result').addEventListener('cancel',e=>{e.preventDefault();reset(false)});
+function datum(title,v,unit){return '<div><small>'+title+'</small><b>'+v+'</b><small>'+unit+'</small></div>'}
+function describe(){
+  const trial=preview!==null,f=query(S,trial?preview:S.a);
+  $('dataTitle').textContent=(trial?'実験中の4本':'いまの4本')+'　'+roads[options.road]+'・'+round(S.v*3.6)+' km/h';
+  detailNodes.forEach((n,i)=>setRing(n,f.wheels[i],options.road));
+  const v=bodyG(f);
+  const side=Math.abs(v.lateral)<.005?'左右':v.lateral<0?'左':'右';
+  const fore=Math.abs(v.front)<.005?'前後':v.front<0?'後':'前';
+  $('gComponents').innerHTML='体感 <b>'+v.mag.toFixed(2)+' G</b>　'+side+' '+Math.abs(v.lateral).toFixed(2)+' G　'+fore+' '+Math.abs(v.front).toFixed(2)+' G';
+  $('accels').innerHTML=datum('前後加速度',(Math.abs(f.ax)<.005?0:f.ax).toFixed(2),'m/s²')+datum('横加速度',(Math.abs(f.ay)<.005?0:f.ay).toFixed(2),'m/s²')+datum('ジャーク',trial?'—':S.jerk.toFixed(1),'m/s³');
+  $('explain').textContent='加速度は体感Gと逆向きです。前後は加速が＋、横は右が＋。ジャークは加速度の変化の速さです。枠を超える長い矢印は短く描き、必要な力は数値で示します。';
+  const frontIndex=round((f.wheels[0].load+f.wheels[1].load)/(2*N0)*100);
+  $('loadSplit').textContent='荷重　前 '+frontIndex+'　／　後 '+(200-frontIndex);
+  $('sv').textContent=round(S.v*3.6)+' km/h';$('rv').textContent=options.radius+' m';
+  $('av').textContent=(trial?preview:S.a).toFixed(1)+' m/s²';
+}
+function showHelp(detail){
+  clearPedals();preview=null;const dlg=$('help');$('learn').hidden=detail;
+  $('helpTitle').textContent=detail?'グリップと体感G':'使い方';
+  $('setup').open=false;$('drive').value=options.drive;$('target').value=round(S.v*3.6);$('radius').value=options.radius;$('testA').value=S.a;
+  describe();dlg.showModal();dlg.scrollTop=0;
+}
+$('guide').onclick=()=>showHelp(false);$('details').onclick=()=>showHelp(true);
+$('close').onclick=$('back').onclick=()=>$('help').close();
+$('help').addEventListener('close',()=>{preview=null;then=0;dirty=true});
+$('help').addEventListener('click',e=>{if(e.target===$('help')){
+  const r=$('help').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('help').close();
+}});
+$('drive').onchange=e=>{options.drive=e.target.value;inputRefresh();describe()};
+$('target').oninput=e=>{cruise(+e.target.value);if(preview===null)$('testA').value=0;describe()};
+$('radius').oninput=e=>{
+  const pos=S.s/lengthM;options.radius=+e.target.value;build();S.s=pos*lengthM;S.e=S.psi=0;inputRefresh();describe();
+};
+$('testA').oninput=e=>{preview=+e.target.value;describe()};
+$('default').onclick=()=>{Object.assign(options,{road:2,drive:'AWD',speed:30,radius:25,rate:1});build();reset(true);$('help').close()};
+
+// Grip lessons use their own inputs. The course, steering and pedals stay frozen.
+const school=$('school');
+const lessonHead=[
+ ['接地面','タイヤ1本の「100」'],
+ ['摩擦円','縦と横で、ひとつの円'],
+ ['クイズ','ブレーキに60。横は？'],
+ ['実験','2つの力を変えてみよう'],
+ ['路面の違い','雪道では円が小さくなる'],
+ ['走行テスト　半径25 m・0.5倍速','荷重で変わる4つの輪']
+];
+let page=0,direction=1,pick=-1,demoRoad=2,courseRoad=2,courseSpeed=30,sampleBend=true;
+const ice='#7bd4ff',sun='#ffd066',mint='#55e7bf',ink='#0c1b2c',hail='#e3f4ff',coral='#ff8179';
+const L=$('forceFig').getContext('2d');
+function fText(str,x,y,col,sz=16,align='center',bold=700){
+  if(sz<=21)sz*=innerWidth<725&&innerHeight<726?1.22:1.06;
+  L.save();L.textAlign=align;L.textBaseline='middle';L.font=bold+' '+sz+'px system-ui,sans-serif';
+  L.lineWidth=4;L.strokeStyle='#0c1b2c';L.strokeText(str,x,y);L.fillStyle=col;L.fillText(str,x,y);L.restore();
+}
+function arrow(x,y,X,Y,col,thick=4){
+ const l=Math.hypot(Y-y,X-x);if(l<.5)return;
+ L.save();L.translate(x,y);L.rotate(Math.atan2(Y-y,X-x));
+ const h=Math.min(l,thick*2.7);
+ line(L,col,thick,0,0,l-h*.83,0);
+ poly(L,col,[l,0,l-h,h*.53,l-h,-h*.53]);L.restore();
+}
+function circleMark(c,r,fill,w=2,dash=[]){
+ L.save();L.beginPath();L.arc(200,168,r,0,Math.PI*2);L.setLineDash(dash);
+ if(fill){L.fillStyle=fill;L.fill()}
+ L.strokeStyle=c;L.lineWidth=w;L.stroke();L.restore();
+}
+function dashed(c,w,...pts){L.save();L.setLineDash([4,5]);line(L,c,w,...pts);L.restore()}
+function dial(x,y,mode='single',cap=100){
+ const cx=200,cy=168,s=1.22,r=100*s,mag=Math.hypot(x,y),limit=cap*s;
+ const X=cx+x*s,Y=cy+y*s,combined=mode==='sum',road=mode==='road',guess=mode==='ask';
+ L.setTransform(2,0,0,2,0,0);L.clearRect(0,0,400,340);L.lineJoin='round';L.lineCap='round';
+ const hit=mag>cap+.00001;
+ const bg=L.createRadialGradient(cx,cy,0,cx,cy,r);
+ bg.addColorStop(0,'#122639');bg.addColorStop(1,'#1d4057');
+ if(road&&cap<100)circleMark('#90a8bb',r,'#0a172460',1.6,[6,6]);
+ circleMark(road?ice:'#9bc9e7',limit,bg,2.2);
+ if(!road)circleMark('#6597af66',r*.5,null,1.3,[2,5]);
+ for(let i=0;i<40;i++){
+  const d=i*pi/20,q=i%5===0?9:4;
+  line(L,'#add8f077',1.4,cx+(r-q)*cos(d),cy+(r-q)*sin(d),cx+r*cos(d),cy+r*sin(d));
+ }
+ line(L,'#7da3c066',1.5,cx-r-9,cy,cx+r+9,cy);
+ line(L,'#7da3c066',1.5,cx,cy-r-9,cx,cy+r+9);
+ if(road){
+  fText('乾燥の上限 100',200,17,'#b9cbdc',17);
+  fText(roads[demoRoad]+'の上限 '+cap,200,318,ice,20);
+  fText('必要な力 30',200,91,sun,18);
+ }else{
+  fText('加速',cx,15,ice,18);fText('減速',cx,323,ice,18);
+  fText('左',44,cy,sun,18);fText('右',356,cy,sun,18);
+  if(mode==='single')fText('100',cx+104,cy-93,'#ebf6ff',17);
+ }
+ if(mode==='single'){
+  arrow(cx,cy,X,Y,x?sun:ice,6);
+  fText('80',x?mix(cx,X,.61):cx+23,y?mix(cy,Y,.56):cy-21,x?sun:ice,21);
+ }else if(guess||combined){
+  const maxX=cx+s*Math.sqrt(Math.max(0,10000-y*y));
+  if(y>0&&x>0)poly(L,'#ffcd531a',[cx,cy,cx,Y,X,Y]);
+  if(y>0)arrow(cx,cy,cx,Y,ice,4.5);
+  if(y>4)fText(String(y),cx-14,(cy+Y)*.5,ice,19,'right');
+  dashed('#ffd877b8',2,cx,Y,maxX,Y);
+  oval(L,'#ffd778',maxX,Y,4,4);
+  if(guess&&x===0){
+    fText('？',(cx+maxX)/2,Y+20,sun,23);
+  }else{
+    if(x)arrow(cx,Y,X,Y,sun,4.3);
+    if(x>5)fText(String(x),(cx+X)/2,Y+19,sun,18);
+    if(x>=15&&y>=15)line(L,'#a4d9e7',1.5,cx,Y-12,cx+12,Y-12,cx+12,Y);
+    if(x&&y) {
+      if(hit)dashed(coral,3.3,cx,cy,X,Y);
+      const scale=Math.min(1,100/mag);
+      arrow(cx,cy,cx+(X-cx)*scale,cy+(Y-cy)*scale,hit?coral:hail,3.7);
+      if(hit){oval(L,coral,X,Y,5.4,5.4);oval(L,ink,X,Y,2.3,2.3)}
+      if(mag>24)fText(mode==='ask'?String(round(mag)):'合力 '+(Math.round(mag*10)/10),mode==='ask'?mix(cx,X,.57)+13:cx-57,mode==='ask'?mix(cy,Y,.57)-20:cy-40,hit?coral:hail,17);
+    }
+  }
+ }else if(road){
+    if(hit)dashed(coral,4,cx,cy,X,Y);
+    arrow(cx,cy,cx+Math.min(x,cap)*s,Y,hit?coral:sun,5);
+    if(hit)oval(L,coral,X,Y,4,4);
+    fText(hit?'輪の外':'輪の中',cx,247,hit?coral:mint,22);
+ }
+ oval(L,hail,cx,cy,4.7,4.7);
+}
+function choose(id,index){
+ Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+}
+function combinedValues(brake,turn){
+ const needed=Math.hypot(brake,turn),maxSide=Math.sqrt(Math.max(0,10000-brake*brake));
+ return {needed,maxSide,delivered:Math.min(100,needed)};
+}
+// Switch the whole car between the straight and the steady first bend.
+// Interpolate curvature, not pixels. Each frame is computed by the same tyre model.
+let sampleCurvature=0,sampleFrame=0;
+function fourExamples(animate){
+  cancelAnimationFrame(sampleFrame);
+  const target=sampleBend?1/25:0;
+  const f=forces(courseSpeed/3.6,target,0,courseRoad,'AWD');
+  const left=gripReading(f.wheels[0],courseRoad);
+  const right=gripReading(f.wheels[1],courseRoad);
+  choose('testRoad',courseRoad===2?1:0);
+  choose('testSpeed',courseSpeed===30?1:0);
+  choose('testBend',sampleBend?1:0);
+  $('turnAnswer').innerHTML=sampleBend?
+    '左に荷重が移り、左<b class="gripText">'+round(left.radius)+'</b>、右<b style="color:'+(right.u>=.7?cautionInk:ringInk)+'">'+round(right.radius)+'</b>。矢印はどれも右向きに約<b class="sun">'+round(left.need)+'</b>です。'+(right.u>=.7?' 右の輪は矢印の先が縁に近いですね。':''):
+    '直線を一定の速さで走ると、4本とも<b class="gripText">100</b>。横向きの力はゼロです。';
+  const initial=sampleCurvature,begin=performance.now();
+  const duration=!animate||matchMedia('(prefers-reduced-motion: reduce)').matches||initial===target?0:485;
+  function paint(t){
+    if(!school.open||page!==5)return;
+    const u=duration?clamp((t-begin)/duration,0,1):1;
+    sampleCurvature=mix(initial,target,smooth(u));
+    const frame=u<1?forces(courseSpeed/3.6,sampleCurvature,0,courseRoad,'AWD'):f;
+    lessonNodes.forEach((node,i)=>setRing(node,frame.wheels[i],courseRoad));
+    if(u<1)sampleFrame=requestAnimationFrame(paint);
+  }
+  paint(begin);
+}
+
+function renderLesson(){
+ const fig=$('forceFig');
+ $('patchArt').hidden=page!==0;$('labCar').hidden=page!==5;fig.hidden=page===0||page===5;
+ if(page===1){
+   const x=[0,0,-80,80][direction],y=[-80,80,0,0][direction],name=['前','後ろ','左','右'][direction];
+   dial(x,y);choose('directions',direction);
+   const info='路面がタイヤを'+name+'向きに押す力は80。縦と横を同時に使うと、矢印は斜めを向きます。';
+   $('directionNote').textContent=info;fig.setAttribute('aria-label',info);
+ }else if(page===2){
+   const x=[40,60,80][pick]||0;
+   dial(x,60,'ask');choose('quiz',pick);
+   [...$('quiz').children].forEach((b,i)=>b.classList.toggle('notYet',pick<2&&pick===i));
+   $('answer').innerHTML=pick===-1?'矢印の先から、右にどこまで進めるかな？':pick===2?
+   '<b class="sun">正解は80！</b> 縦と横は直角。合わせた力は、斜めの矢印の長さです。<br><span class="formula">√(60² ＋ 80²) ＝ 100</span>':
+   '横が'+x+'なら、斜めの長さは約'+round(Math.hypot(60,x))+'。まだ円の内側です。もう少し横に伸ばせます。';
+   fig.setAttribute('aria-label','減速60。'+(x?'右に'+x+'。合力は約'+round(Math.hypot(60,x)):'右方向の限界を当てよう。'));
+ }else if(page===3){
+   const b=+$('braking').value,c=+$('cornering').value;
+   const {needed,maxSide}=combinedValues(b,c),q=needed>100,r=needed===100;
+   dial(c,b,'sum');
+   const up=needed>100&&needed<100.05?'100超':needed<100&&needed>99.95?'100未満':(+needed.toFixed(1)).toString();
+   $('bValue').textContent=b;$('cValue').textContent=c;
+   $('resultant').textContent=up;$('resultant').style.color=q||r?coral:mint;
+   $('sideCap').textContent=+(Math.floor(maxSide*10+.00001)/10).toFixed(1);
+   $('capText').textContent=q?'赤い丸は限界の外。この模型では両方の力を弱めて、合力を100に抑えます。':r?'円の縁が限界。ここから横の力を増やすには、先にブレーキの力を減らします。':'円の内側です。ブレーキを強めると、横に使える力の上限が下がります。';
+   fig.setAttribute('aria-label','減速'+b+'、右'+c+'。必要な力は'+up+'、横の上限は'+$('sideCap').textContent);
+   choose('sample',b===60&&c===80?0:b===80&&c===80?1:-1);
+ }else if(page===4){
+   const cap=round(mu[demoRoad]*100);choose('surfaceLab',demoRoad);
+   dial(30,0,'road',cap);
+   $('roadAnswer').innerHTML=roads[demoRoad]+'の上限は<b class="ice">'+cap+'</b>。'+(cap<30?'必要な力30は、輪の外にはみ出します。':'必要な力30は輪の中に収まります。');
+   fig.setAttribute('aria-label',$('roadAnswer').textContent);
+ }else if(page===5){
+   fourExamples(true);
+ }
+}
+function setPage(n){
+ cancelAnimationFrame(sampleFrame);sampleCurvature=0;
+ page=clamp(n,0,lessonHead.length-1);
+ school.dataset.index=page;$('lessonScroll').scrollTop=0;
+ $('unit').textContent='0'+(page+1)+'　'+lessonHead[page][0];$('lessonTitle').textContent=lessonHead[page][1];
+ lessonHead.forEach((_,i)=>{
+  $('unit'+(i+1)).hidden=i!==page;
+  const b=$('pageDots').children[i];
+  if(i===page)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+ });
+ $('position').textContent=(page+1)+' / '+lessonHead.length;
+ $('learnBack').textContent=page?'前へ':'走行に戻る';
+ $('learnNext').textContent=page===5?'この条件で走る':'次へ';
+ renderLesson();
+ if(school.open)$('lessonTitle').focus({preventScroll:true});
+}
+lessonHead.forEach(([label],i)=>{
+ const b=document.createElement('button');b.setAttribute('aria-label',(i+1)+'枚目　'+label);
+ b.onclick=()=>setPage(i);$('pageDots').appendChild(b);
+});
+function wire(id,fn){
+ [...$(id).children].forEach((b,i)=>b.onclick=()=>{fn(i);renderLesson()});
+}
+wire('directions',i=>direction=i);
+wire('quiz',i=>pick=i);
+wire('surfaceLab',i=>demoRoad=i);
+wire('testRoad',i=>courseRoad=i?2:0);
+wire('testSpeed',i=>courseSpeed=i?30:15);
+wire('testBend',i=>sampleBend=Boolean(i));
+wire('sample',i=>{$('braking').value=i?80:60;$('cornering').value=80});
+$('braking').oninput=$('cornering').oninput=renderLesson;
+function openSchool(first=0){
+ sampleBend=true;
+ clearPedals();credit=0;pick=-1;direction=1;demoRoad=courseRoad=2;courseSpeed=30;
+ $('braking').value=60;$('cornering').value=80;
+ school.showModal();setPage(first);
+}
+$('lessonOpen').onclick=()=>openSchool();
+$('seeTransfer').onclick=()=>{$('help').close();openSchool(5)};
+$('leave').onclick=()=>school.close();
+school.addEventListener('close',()=>{cancelAnimationFrame(sampleFrame);then=0;credit=0;dirty=true});
+$('learnBack').onclick=()=>page?setPage(page-1):school.close();
+$('learnNext').onclick=()=>{
+ if(page<5)return setPage(page+1);
+ school.close();Object.assign(options,{speed:courseSpeed,road:courseRoad,rate:.5,radius:25});
+ build();reset(true);S.s=sampleBend?12:0;inputRefresh();
+};
+school.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT')return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();setPage(page+(e.key==='ArrowRight'?1:-1));
+ }
+});
+let startSwipe=null;
+$('lessonScroll').addEventListener('touchstart',e=>{
+ if(e.touches.length!==1||e.target.closest('input,button,label')){startSwipe=null;return}
+ const p=e.touches[0];startSwipe=[p.clientX,p.clientY]
+},{passive:true});
+$('lessonScroll').addEventListener('touchend',e=>{
+ if(!startSwipe)return;
+ const p=e.changedTouches[0],dx=p.clientX-startSwipe[0],dy=p.clientY-startSwipe[1];startSwipe=null;
+ if(Math.abs(dx)>54&&Math.abs(dx)>2*Math.abs(dy))setPage(page+(dx<0?1:-1));
+},{passive:true});
+$('lessonScroll').addEventListener('touchcancel',()=>startSwipe=null);
+
+
+function loop(t){
+  const dt=then?clamp((t-then)/1000,0,.23):0;then=t;
+  if(!paused&&!school.open&&!$('help').open&&!$('result').open&&!document.hidden){
+    const live=!finished;
+    credit+=dt*options.rate;
+    while(credit>=.01){
+      step(finished?.01/options.rate:.01);
+      credit=Math.max(0,credit-.01);
+      if($('result').open)break;
+    }
+    if(live)dirty=true;
+  }
+  if(dirty)draw();
+  requestAnimationFrame(loop);
+}
+applyScenery(false);build();reset(true);size();draw();
+if(location.hash==='#rings')openSchool(5);
+new ResizeObserver(size).observe($('stage'));requestAnimationFrame(loop);
+</script>
+</body>
+</html>
