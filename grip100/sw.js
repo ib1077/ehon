@@ -1,13 +1,13 @@
 // GRIP 100 · Offline assets are local to this installation path.
 // Increment RELEASE whenever the app or its assets change.
 'use strict';
-const RELEASE = '0.0.5';
+const RELEASE = '0.0.10';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'grip100:' + ROOT.pathname + ':';
-const CACHE = PREFIX + RELEASE + '-46948f8dd831';
+const CACHE = PREFIX + RELEASE + '-af26ba28b56b';
 const SHELL = [
   'index.html', 'manifest.webmanifest', 'pwa.js',
-  'gfx/neutral.webp', 'gfx/pearl.webp', 'gfx/tyre.webp', 'gfx/ridge.webp',
+  'gfx/neutral.webp', 'gfx/tyre.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
 ];
 const assets = new Map(SHELL.map(file => {
