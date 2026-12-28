@@ -1,0 +1,83 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GRIP100 講義室</title><meta name="theme-color" content="#123f39"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edeade;color:#153c38;font:15px/1.55 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:12px 14px 30px}header,nav,.row,article,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font-weight:800;font-size:18px}b{letter-spacing:1px}small,footer{font-size:12px}button,select{border:none;background:#fffdf6;color:inherit;border-radius:12px;font:inherit;font-weight:700;padding:10px;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.97)}nav{margin:12px 0}nav button,.row button{flex:1;font-size:14px;padding:10px 2px}button[aria-pressed=true],#next{background:#15594b;color:white}section{background:#123f39;color:#fff9e4;border-radius:18px;overflow:hidden;padding:10px}svg{display:block;width:100%}text{fill:currentColor;font-size:12px;text-anchor:middle}article{background:#fffcf1;min-height:102px;border-radius:16px;padding:10px;margin:10px 0;gap:12px}article svg{width:68px;flex:none}article strong{color:#97511e}#controls{display:grid;gap:10px;align-content:start}label{display:flex;justify-content:space-between;font-weight:700}input{width:100%;accent-color:#166450;margin:0;height:32px}footer{margin-top:16px}details{font-size:13px;margin-top:14px}summary{cursor:pointer}#next{padding:11px 17px}#voice{font-size:13px}#board{max-height:42svh;min-height:240px}#progress{color:#ffcc70}section .row{padding:0 6px;font-size:12px}.gold{color:#ffce70}.mint{color:#85e2c4}
+@media(min-width:720px){#layout{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}#board{max-height:440px}article{margin-top:0}section{align-self:start}nav{margin:8px 0}}
+</style>
+<main><header><span><b>GRIP100</b>　講義室</span><button id="voice">音声 OFF</button></header>
+<nav id="lessons"></nav>
+<div id="layout"><section><div class="row"><b id="progress"></b><span>圧雪 ／ 後輪駆動</span></div>
+<svg id="board" viewBox="0 0 360 304" role="img" aria-label="左は車体の傾き、右は上から見た四輪の摩擦円">
+<defs><pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" stroke="#ffffff10" fill="none"/></pattern>
+<g id="wheel"><circle r="17" fill="#0a2223"/><circle r="10" fill="#c9d6ce"/><circle r="5" fill="#45605d"/></g></defs>
+<path fill="url(#grid)" d="M0 0H360V304H0Z"/>
+<text x="90" y="25">横から　前へ →</text><text x="266" y="25">↑ 前輪</text>
+<path d="M6 121H174M22 257H158" stroke="#8fb4a9" stroke-width="2"/>
+<g id="pitch"><path d="M12 98V69L34 65L51 45Q75 40 97 45L122 65L158 72Q168 76 168 98L151 101H20Z" fill="#edb454" stroke="#ffda8f" stroke-width="2"/>
+<path d="M39 66L54 49H72V66ZM78 49H95L115 66H78Z" fill="#254b4b"/><path d="M75 70V95M12 87H165" stroke="#bc762d" fill="none"/><path d="M150 75H166V81H150Z" fill="ivory"/><path d="M12 73H20V82H12Z" fill="#b64b36"/></g>
+<use href="#wheel" x="43" y="103"/><use href="#wheel" x="135" y="103"/>
+<text x="90" y="145" id="long"></text><text x="90" y="174">後ろから</text>
+<rect x="46" y="224" width="17" height="32" rx="5" fill="#081e20"/><rect x="117" y="224" width="17" height="32" rx="5" fill="#081e20"/>
+<g id="roll"><path d="M41 241V211L52 186Q90 181 128 186L139 211V241Z" fill="#edb454"/><path d="M51 209L57 190H123L129 209Z" fill="#254b4b"/><path d="M44 219H65M115 219H136" stroke="#bc483a" stroke-width="8"/><path d="M44 236H136" stroke="#465759" stroke-width="6"/><rect x="78" y="217" width="24" height="11" fill="ivory"/></g>
+<text x="90" y="281" id="side"></text>
+<path d="M221 84H311M266 84V220M221 220H311" stroke="#91b7aa" opacity=".45" stroke-width="4"/>
+<g id="rings"></g><text x="266" y="149">左　　　　右</text><text x="266" y="281">後輪</text></svg>
+<div class="row"><span class="mint">○ 使える力</span><span class="gold">↗ 出せた力</span><span style="color:#ffab99">┄ 不足分</span></div></section>
+<div><article><svg viewBox="0 0 80 100" aria-hidden="true"><circle cx="40" cy="51" r="38" fill="#ebd6a5"/><path d="M4 100Q6 78 40 74Q74 78 76 100" fill="#724832"/><path d="M25 76L40 100L55 76" fill="#fff"/><path d="M30 81L50 90V81L30 90" fill="#156456"/><rect x="15" y="22" width="50" height="55" rx="22" fill="#dfa679"/><path d="M14 35Q14 51 21 54V35M66 35Q66 51 59 54V35" fill="#fff"/><path d="M15 29L21 5Q40 0 59 5L65 29" fill="#213e3c"/><path stroke="#c0733b" stroke-width="7" d="M17 23H63"/><rect x="4" y="27" width="72" height="7" rx="4" fill="#213e3c"/><g fill="none" stroke="#233c3b" stroke-width="2"><circle cx="29" cy="46" r="9"/><circle cx="51" cy="46" r="9"/><path d="M38 46H42M27 47q2-4 5 0M48 47q2-4 5 0M34 66q6 5 12 0"/></g><path d="M40 55Q32 51 21 63Q33 66 40 60Q47 66 59 63Q48 51 40 55" fill="#fff7e7"/></svg>
+<div><strong id="title"></strong><div id="talk" aria-live="polite"></div></div></article>
+<div id="controls"><div class="row" id="pedals"></div>
+<div><label for="gas">ブレーキ ↔ アクセル <span id="g"></span></label><input type="range" min="-100" max="100" value="0" id="gas"></div>
+<div><label for="turn">左 ↔ 右に曲がる力の要求 <span id="t"></span></label><input type="range" min="-100" max="100" value="0" id="turn"></div>
+<div class="row"><button id="reset">まっすぐ・中立</button><button id="next">次の講義 →</button></div></div></div></div>
+<details><summary>輪っかの読み方と教材の前提</summary>点線の円は静止時、緑の円は現在の限界。数字は静止時の四輪平均を100とした限界の大きさ。矢印は車体に働くタイヤの力です。前後配分56対44、摩擦係数0.4、重心高0.55 m、軸距2.6 m、輪距1.55 mと仮定。制動配分は前65％、横力要求は前56％。各輪で合力を円内に制限し、出せた力から荷重移動を反復計算します。傾きは誇張しています。スライダーは力の要求量で、速度や軌跡は計算しません。実車の安全限界を示すものではありません。</details>
+<footer><span>GRIP100　講義室 v0.1.0</span><span id="status">教材を読み込みました</span></footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),lessons=[['基本',0,0,'タイヤの持ち分'],['加速',85,0,'前がふわり'],['減速',-75,0,'前がぐっと沈む'],['旋回',0,75,'外側にご注目'],['比較',-95,75,'同じ右カーブで試そう']];
+let page=0,voice=false,frame=0,a=0,b=0;
+function solve(p,q){
+ let ax=0,ay=0,w;
+ for(let j=0;j<16;j++){
+ w=[0,1,2,3].map(i=>{
+ let f=i<2,h=f?.56:.44,r=(h+(f?-1:1)*ax*.55/2.6)*(1+(i%2?-1:1)*2*ay*.55/1.55)*200,
+ x=q*h*200,y=p>=0?(f?0:p*130):p*(f?130:70),k=Math.min(1,r/(Math.hypot(x,y)||1));
+ return {r,x,y,k}
+ });
+ ax=w.reduce((s,v)=>s+v.y*v.k,0)*.001;ay=w.reduce((s,v)=>s+v.x*v.k,0)*.001;
+ }return {ax,ay,w}
+}
+function draw(){
+ let {ax,ay,w}=solve(a,b);
+ $('pitch').setAttribute('transform','rotate('+(-ax*24)+' 90 94)');
+ $('roll').setAttribute('transform','rotate('+(-ay*26)+' 90 226)');
+ $('long').textContent=ax>.005?'後ろに荷重':ax<-.005?'前に荷重':'前後の移動なし';
+ $('side').textContent=ay>.005?'左側に荷重':ay<-.005?'右側に荷重':'左右均等';
+ $('rings').innerHTML=w.map(({r,x,y,k},i)=>{
+ let X=x*.26,Y=-y*.26,u=X*k,v=Y*k;
+ return '<g transform="translate('+(i%2?311:221)+' '+(i<2?84:220)+')"><circle r="'+((i<2?112:88)*.26)+'" fill="none" stroke="#fff9" stroke-dasharray="2 3"/><circle r="'+r*.26+'" fill="#65e9ba20" stroke="#85e2c4" stroke-width="2"/><path d="M0 0L'+u+' '+v+'" stroke="#ffce70" stroke-width="3"/>'+(k<.999?'<path d="M'+u+' '+v+'L'+X+' '+Y+'" stroke="#ff8979" stroke-width="3" stroke-dasharray="3 2"/>':'')+(x||y?'<path d="M0 0L-7 -4V4Z" fill="#ffce70" transform="translate('+u+' '+v+') rotate('+Math.atan2(v,u)*180/Math.PI+')"/>':'')+'<text y="54">'+Math.round(r)+'</text></g>'
+ }).join('')
+}
+function update(){
+ let p=+$('gas').value,q=+$('turn').value;
+ $('g').textContent=p?(p>0?'加速 ':'制動 ')+Math.abs(p)+'%':'中立';$('t').textContent=q?(q>0?'右 ':'左 ')+Math.abs(q)+'%':'直進';
+ let w=solve(p/100,q/100).w,red=w.flatMap((v,i)=>v.k<.999?[['左前','右前','左後','右後'][i]]:[]);
+ $('talk').textContent=(!p&&!q?'やあ。緑の輪はタイヤが出せる力の限界だよ。前の輪が少し大きいね。加速を押してごらん。':(p>0?'前が浮く感じだね。後ろの輪は大きくなったけど、加速にも力を使っているよ。':p<0?'前の輪が大きくなったね。その一部は、もうブレーキに使っているよ。':'ペダルは中立だね。横向きの力に注目しよう。')+(q?(q>0?'左':'右')+'がカーブの外側だ。':'右に曲がる力を足してごらん。')+(red.length?red.join('・')+'は力が足りないね。':'今は赤い不足分が出ていないね。'))+(page===4?' 曲がる力の設定はそのままで、加速・中立・減速を比べよう。':'');
+ [...$('pedals').children].forEach((el,i)=>el.setAttribute('aria-pressed',p===[-95,0,90][i]));
+ cancelAnimationFrame(frame);let start=performance.now(),A=a,B=b;
+ function step(now){let z=Math.min(1,Math.max(0,(now-start)/480));if(matchMedia('(prefers-reduced-motion: reduce)').matches)z=1;z=z*z*(3-2*z);a=A+(p/100-A)*z;b=B+(q/100-B)*z;draw();if(z<1)frame=requestAnimationFrame(step)}step(start)
+}
+function say(){if(!voice)return;speechSynthesis.cancel();let s=new SpeechSynthesisUtterance($('talk').textContent);s.lang='ja-JP';s.rate=.94;speechSynthesis.speak(s)}
+function set(p,q){$('gas').value=p;$('turn').value=q;update();say()}
+function go(i){page=i;[...$('lessons').children].forEach((e,j)=>e.setAttribute('aria-pressed',i===j));$('title').textContent=lessons[i][3];$('progress').textContent='LESSON  0'+(i+1)+' / 05';$('next').textContent=i===4?'最初に戻る':'次の講義 →';set(lessons[i][1],lessons[i][2])}
+function add(id,name,fn){let el=document.createElement('button');el.textContent=name;el.onclick=fn;$(id).append(el)}
+lessons.forEach(([name],i)=>add('lessons',name,()=>go(i)));
+['減速','中立','加速'].forEach((name,i)=>add('pedals',name,()=>set([-95,0,90][i],$('turn').value)));
+for(let id of ['gas','turn']){$(id).oninput=()=>{if(voice)speechSynthesis.cancel();update()};$(id).onchange=say}
+$('reset').onclick=()=>set(0,0);$('next').onclick=()=>go((page+1)%5);
+if(!('speechSynthesis'in window))$('voice').hidden=true;
+$('voice').onclick=()=>{voice=!voice;$('voice').textContent=voice?'音声 ON':'音声 OFF';if(voice)say();else speechSynthesis.cancel()};
+go(0);
+if(location.protocol==='file:')$('status').textContent='単体プレビュー';
+else if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('status').textContent='オフライン準備完了').catch(()=>$('status').textContent='オフライン準備失敗');
+</script></html>
+
