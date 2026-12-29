@@ -1,7 +1,7 @@
 // GRIP 100 · Offline assets are local to this installation path.
 // Increment RELEASE whenever the app or its assets change.
 'use strict';
-const RELEASE = '0.0.10';
+const RELEASE = '0.0.11';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'grip100:' + ROOT.pathname + ':';
 const CACHE = PREFIX + RELEASE + '-af26ba28b56b';

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101820">
-<meta name="grip-version" content="0.0.10">
+<meta name="grip-version" content="0.0.11">
 <meta name="application-name" content="GRIP 100">
 <meta name="description" content="カーブや加減速で変化する四輪のグリップと体感Gを見比べる雪国峠とドリフターズ。">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <script defer src="./pwa.js"></script>
-<title>GRIP 100 ｜雪国峠とドリフターズ v0.0.10</title>
+<title>GRIP 100 ｜雪国峠とドリフターズ v0.0.11</title>
 <style>
 :root{color-scheme:dark;--bg:#0a1425;--lime:#ddff48;--green:#4bf4bd;--gold:#ffd13f;--red:#ff6f67;--white:#f6faff;--mute:#b3c4db;--rule:#304159;--cap:12px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1174,6 +1174,42 @@ body{background:#0b1118;--mt:#80efd0;--line7:#2a3947;--c7:#13202c;--sub7:#aebed0
 @media(orientation:landscape) and (max-height:295px){
  #ride7.isManual #vel7 #steer7{display:none}
 }
+</style><style>
+#ride7 #hud7{background:rgba(4,17,28,.19)!important;backdrop-filter:none!important;box-shadow:none!important;border-color:#aecbdb30!important}
+#start7{height:100dvh;min-height:0!important;overflow:auto;justify-content:center;padding: max(5px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right));gap:10px}
+#start7 .nav7{height:44px;gap:12px;order:0}
+#start7 .nav7 h1{font-size:23px}
+#start7 .nav7 button{min-height:36px}
+#start7 #version11{order:5;font-size:12px;color:#99b6c7;padding:0 3px;background:none;border:none;touch-action:none;-webkit-touch-callout:none;user-select:none}
+#start7 #gear11{order:4;background:none;color:#def1f5;font-size:24px;padding:0 3px;border:none}
+#start7 .grid7{margin:0;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(135px,1fr) auto;min-height:0;gap:15px;max-height:740px}
+#start7 .config7{gap:10px}#start7 #cover7{max-height:none}
+#start7 #where7,#start7 .config7 .unit7>div:first-child,#start7 #modes7[hidden]{display:none!important}
+#start7 .grp7 button{font-size:14px;min-height:44px;padding:3px;gap:5px}
+#start7 #drive7 button svg{height:31px;width:23px}
+#start7 #launch7{height:51px;min-height:44px}
+#start7 #name7{font-size:21px}
+#start7 #desc7{font-size:12px}
+#start7 #sect7{font-size:10px}
+#prefs11{margin:auto;width:min(92vw,410px);max-height:90dvh;overflow:auto;background:#101f29;color:white;border:1px solid #456171;border-radius:18px;padding:18px}
+#prefs11::backdrop{background:#030911bb}
+#prefs11 header{display:flex;align-items:center;justify-content:space-between;font-weight:bold}
+#prefs11 form button{background:#83efd0;color:#102120;padding:8px 15px}
+#prefs11 .unit7{margin-top:14px}
+#prefs11 p{font-size:13px;color:#b0c7d5;margin-top:16px}
+#prefs11 #scenery7{display:flex;width:122px}
+#prefs11 #pace7 button{font-size:13px;padding:2px}
+@media(orientation:landscape) and (min-width:520px){
+#start7{gap:4px}
+#start7 .grid7{grid-template-columns: .85fr 1.35fr;grid-template-rows:1fr;gap:16px;max-height:510px}
+#start7 .config7{gap:clamp(4px,1.8dvh,14px)}
+#start7 .grp7 button{min-height:clamp(31px,12dvh,51px)}
+#start7 #launch7{min-height:34px;height:clamp(35px,14dvh,55px)}
+#start7 .nav7{height:36px}
+#start7 #modes7{padding:1px}
+#start7 #drive7 button svg{height:26px}
+}
+@media(max-width:375px){#start7 .nav7{gap:6px}#start7 .nav7 h1{font-size:18px}#start7 .grp7 button{font-size:12px}}
 </style></head><body><svg aria-hidden="true" class="svgDefs" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol viewBox="0 0 24 24" id="bookIcon"><path d="M12 6Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2zM12 6v14"/></symbol>
 <symbol viewBox="0 0 28 20" id="flag"><path d="M0 0h7v5H0zm14 0h7v5h-7zM7 5h7v5H7zm14 0h7v5h-7zM0 10h7v5H0zm14 0h7v5h-7zM7 15h7v5H7zm14 0h7v5h-7z"/></symbol>
@@ -1197,7 +1233,7 @@ body{background:#0b1118;--mt:#80efd0;--line7:#2a3947;--c7:#13202c;--sub7:#aebed0
 </defs></svg>
 <main id="start7" class="v7">
 <header class="nav7"><h1><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" stroke-dasharray="68 20" transform="rotate(132 18 18)" stroke-width="3.4"/><path d="M18 4v4M4 18h4m20 0h4" stroke-width="3"/><path fill="currentColor" stroke="none" d="M15 16 27 9l-7 12-6 1z"/><circle cx="17" cy="19" r="2" fill="currentColor"/></svg>GRIP<b>100</b></h1>
-<button id="lessonOpen"><svg><use href="#bookIcon"/></svg>基礎教室</button><button id="guide" aria-label="使い方と更新"><svg><use href="#helpIcon"/></svg></button></header>
+<button id="version11" title="長押しで更新確認">v0.0.11</button><button id="gear11" aria-label="走行設定">⚙</button><button id="lessonOpen"><svg><use href="#bookIcon"/></svg>基礎教室</button><button id="guide" aria-label="使い方と更新"><svg><use href="#helpIcon"/></svg></button></header>
 <div class="grid7">
 <section id="cover7">
  <canvas id="plan7" aria-label="コース全景"></canvas>
@@ -1205,6 +1241,7 @@ body{background:#0b1118;--mt:#80efd0;--line7:#2a3947;--c7:#13202c;--sub7:#aebed0
  <span id="desc7">右カーブ　R25 m</span>
 </section>
 <section class="config7">
+<div class="grp7" id="course11"><button>自由走行</button><button>周回教習</button><button>雪国峠</button></div>
  <div id="modes7" class="grp7" role="group" aria-label="走行モード">
  <button><svg><use href="#playIcon"/></svg>自動比較</button><button><svg><use href="#steer"/></svg>手動</button></div>
  <div id="where7" class="grp7" role="group" aria-label="手動コース" hidden><button>雪国峠</button><button>ドリフターズ 🍀</button></div>
@@ -1218,7 +1255,7 @@ body{background:#0b1118;--mt:#80efd0;--line7:#2a3947;--c7:#13202c;--sub7:#aebed0
  <div class="unit7"><div>背景</div><button id="scenery7" aria-pressed="false"><i></i><span>OFF</span></button></div></div>
  <button id="launch7"><span>比較を始める</span><svg viewBox="0 0 24 24"><path d="M3 12H21M14 5l7 7-7 7"/></svg></button>
 </section></div>
-<footer><span>雪国支店　/　v0.0.10</span><span>シミュレーション専用</span></footer>
+<dialog id="prefs11" class="v7"><form method="dialog"><header>走行設定<button>完了</button></header></form><p>右上の版番号を長押しすると更新を確認できます。</p></dialog>
 </main>
 <main id="ride7" class="v7" hidden>
  <section id="world7">
@@ -1256,7 +1293,7 @@ body{background:#0b1118;--mt:#80efd0;--line7:#2a3947;--c7:#13202c;--sub7:#aebed0
 <p>お手本はこのコース用の設定です。初速と入口での目標は、乾燥55→40、雨45→33、圧雪35→25、凍結25→15 km/h。実際の道路での推奨速度ではありません。自車の入口目標は初速に同じ比率を掛け、下限を15 km/hとします。どちらも減速が必要なら36 m手前で制動を始め、５ m手前でブレーキを戻し始めるまでに目標を目指します。減速力には上限があり、目標まで落とせないこともあります。</p>
 <p>「最初の赤」で限界に達した瞬間へ移動。該当する場面がないとボタンは薄くなります。赤の時間は１輪以上が限界に達した合計です。結果で初速を変えて試せます。お手本の結果はその車の全行程の計算値です。</p>
 <h3>手動</h3>
-<p>雪国峠は左車線を走るコースです。ドリフターズは円が描かれた畑の広場。左手の横レバーでハンドルを操作します。右手の縦レバーは手前（下）でアクセル、奥（上）でブレーキです。タイヤ計器の矢印は車に働く力なので、加速が上、制動が下です。<br>レバーに触れると発進。中心から離れるほど操作が強くなります。片手を離すとそのレバーだけが戻ります。PCは矢印キーでも操作できます。青い矢印は実際の進行方向。舵角の絵は強調表示しています。</p>
+<p>雪国峠は左車線を走るコースです。ドリフターズは円が描かれた畑の広場。左手の横レバーでハンドルを操作します。右手の縦レバーは手前（下）でアクセル、奥（上）でブレーキです。タイヤ計器の矢印は車に働く力なので、加速が上、制動が下です。<br>レバーに触れると発進。中心から離れるほど操作が強くなります。片手を離すとそのレバーだけが戻ります。PCは矢印キーでも操作できます。前輪はハンドルに連動し、四輪の色は計器と同じです。周回教習は畑の右回りコースです。はみ出しても復帰できます。</p>
 <details><summary>シミュレーションの条件</summary>
 <p>車重1,500 kg、前後の静荷重56対44、重心高0.54 m。左右別に４輪の力を摩擦円で制限し、前後・横・回転運動を0.01秒刻みで計算します。路面の摩擦係数は乾燥1、雨0.7、圧雪0.4、凍結0.15と仮定します。駆動輪に均等配分し、制動配分は前68対後32。横滑り防止装置やABS、左右の路面差は含みません。</p>
 <p>左車線の中心で半径25 mの右カーブです。車線幅は各４m。重心が中央線を越えると対向車線、道路の外に出ると畑です。前進専用で低速や大きな横滑りは簡略化しています。大きく横向きになると計測を終了します。</p></details>
@@ -1265,7 +1302,7 @@ body{background:#0b1118;--mt:#80efd0;--line7:#2a3947;--c7:#13202c;--sub7:#aebed0
   <div class="pwaTop">
    <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="1.7" width="13" height="20.6" rx="2.8"/><path d="M10 19.2h4M12 6v8m-3.8-3.5L12 14.3l3.8-3.8"/></svg>
    <h3 id="installTitle">ホーム画面に追加</h3>
-   <span>v0.0.10</span>
+   <span>v0.0.11</span>
   </div>
   <div id="installInfo">
    <p class="minor" id="installHow">専用アイコンから走行画面を直接開けます。</p>
@@ -1579,8 +1616,16 @@ function car7(g,x,y,h,k,i,f,dull=false){
    g.strokeRect(-1.15*k,-2.23*k,2.3*k,4.46*k);g.setLineDash([])
  }
  g.shadowColor='#01070fd0';g.shadowOffsetY=.23*k;g.shadowBlur=.29*k;
+ const show11=i===0&&f&&f.tires&&mode!=='auto';
+ if(show11){g.globalAlpha=.48;g.shadowBlur=0}
  if(sprites[i])g.drawImage(sprites[i],-1.28*k,-2.27*k,2.56*k,4.54*k);
  else {g.fillStyle=i?mint:A;g.fillRect(-k,-2*k,2*k,4*k)}
+ if(show11){
+ g.globalAlpha=1;g.shadowColor='transparent';
+ f.tires.forEach((t,j)=>{g.save();g.translate((j%2?.775:-.775)*k,(j<2?-1.166:1.484)*k);if(j<2)g.rotate(f.steer||0);
+ g.fillStyle=t.ratio>=1?'#ff7769':t.ratio>=.8?'#ffd172':'#7cf4ce';g.strokeStyle='#061520';g.lineWidth=Math.max(1,.08*k);
+ const W=Math.max(3,.44*k),H=Math.max(6,.94*k);g.fillRect(-W/2,-H/2,W,H);g.strokeRect(-W/2,-H/2,W,H);g.restore()})
+ }
  if(f&&f.pedal<-.03){
   g.shadowColor='#ff2018';g.shadowBlur=6;g.fillStyle='#ff4d32';
   for(const j of [-1,1])g.fillRect((j*.68-.2)*k,1.53*k,.4*k,.14*k)
@@ -1604,6 +1649,9 @@ function map7(){
   }g.restore()
  }
  for(let x=12;x<w;x+=20)for(let y=8;y<h;y+=20){g.fillStyle='#d3faff28';g.fillRect(x,y,1.2,1.2)}
+ if(mode==='field'&&circuit11){
+  g.save();g.translate(w*.59,h*.52);const scale=Math.min(w/112,h/183);g.scale(scale,scale);g.translate(-37.8,30);loop11(g);car7(g,12.8,-30,0,2.1,0,null);g.restore();return
+ }
  if(mode==='field'){
   const r=Math.min(w*.235,h*.325),x=w*.55,y=h*.53;
   g.setLineDash([7,6]);disk7(g,x,y,r,'#dbeef797',1.3);g.setLineDash([]);
@@ -1630,6 +1678,23 @@ function map7(){
   const [x,y]=p(t);car7(g,x,y,a+route(t)[2],clip(k*2.26,6.3,11),j)
  }
 }
+function loop11(g){
+ g.save();g.translate(37.8,-30);
+ function oval(r,col,width,dash=[]){
+ g.beginPath();g.arc(0,-25,r,Math.PI,2*Math.PI);g.arc(0,25,r,0,Math.PI);g.closePath();g.setLineDash(dash);g.strokeStyle=col;g.lineWidth=width;g.stroke()
+ }
+ oval(25,'#384855',8);oval(21,'#fff7de',.22);oval(29,'#fff7de',.22);oval(25,'#8cebd2',.18,[2,2]);g.setLineDash([]);
+ for(let i=0;i<2;i++){
+ g.rotate(Math.PI);
+ for(let j=-22;j<=22;j+=11)line7(g,[[-26,j+1],[-25,j],[-24,j+1]],'#9beed7',.25);
+ for(let j=0;j<=8;j++){
+ const a=Math.PI+j*Math.PI/8;
+ for(const r of [20.3,29.7]){disk7(g,r*cs(a),-25+r*sn(a),.48,'#f99b50');disk7(g,r*cs(a),-25+r*sn(a),.22,'white')}
+ }
+ }
+ for(let i=0;i<16;i++){g.fillStyle=i%2?'#fff':'#172330';g.fillRect(-29+i*.5,4,.5,.55)}
+ g.restore()
+}
 function ground(g,w,h,x,y,k,a,px,py){
  g.save();g.translate(px,py);g.rotate(a);g.scale(k,k);g.translate(-x,y);
  if(scenery&&mode!=='field'&&terrain){
@@ -1647,7 +1712,7 @@ function ground(g,w,h,x,y,k,a,px,py){
    g.moveTo(X,-y-rad);g.lineTo(X,-y+rad);g.moveTo(x-rad,Y);g.lineTo(x+rad,Y);g.stroke()
   }
   if(mode==='field'){
-   for(let u=Math.floor((x-rad)/60);u<=Math.ceil((x+rad)/60);u++)for(let v=Math.floor((-y-rad)/60);v<=Math.ceil((-y+rad)/60);v++){
+   if(!circuit11)for(let u=Math.floor((x-rad)/60);u<=Math.ceil((x+rad)/60);u++)for(let v=Math.floor((-y-rad)/60);v<=Math.ceil((-y+rad)/60);v++){
     const tx=u*60+30,ty=v*60+30;
     disk7(g,tx,ty,13.8,'#4d6475',.09);disk7(g,tx,ty,20.5,'#4d6475',.09);
     g.setLineDash([1.15,.7]);disk7(g,tx,ty,17.2,'#93adc0',.105);g.setLineDash([]);
@@ -1669,6 +1734,7 @@ function ground(g,w,h,x,y,k,a,px,py){
   }
  }
  g.restore()
+ if(mode==='field'&&circuit11){g.save();g.translate(px,py);g.rotate(a);g.scale(k,k);g.translate(-x,y);loop11(g);g.restore()}
 }
 // A flat track drawn into an oblique projection. Overlay positions share the
 // ground transform, so wheel paths stay attached to the road as it recedes.
@@ -1740,10 +1806,7 @@ function look8(g,w,h,both,focus,other){
    if(z< -zBack||Y>h+40||Y<16||X< -50||X>w+50)continue;
    const size=clip(m,5,k*1.2);
    car7(g,X,Y,a+f.h,size,j,f,j!==observe);
-   if(solo&&f.speed>1){
-     const dir=a+f.h+Math.atan2(f.v,f.u)-pi/2;
-     arrow7(g,X+cs(dir)*size*2.35,Y+sn(dir)*size*2.35,size*1.5,dir,scenery?'#004680':'#7ee4ff',9)
-   }
+   
  }
 }
 function driveDraw(both){
@@ -1780,10 +1843,7 @@ function driveDraw(both){
  for(const j of order){
   const f=both[j],[x,y]=loc(f.x,f.y),q=map?Math.max(4,k):k;
   car7(g,x,y,alpha+f.h,q,j,f,j!==observe);
-  if(solo&&f.speed>1&&!wide){
-   const dir=alpha+f.h+Math.atan2(f.v,f.u)-pi/2;
-   arrow7(g,x+cs(dir)*q*2.1,y+sn(dir)*q*2.1,q*2.2,dir,scenery?'#004680':'#74e4ff',10)
-  }
+  
  }
 }
 function hud(f){
@@ -1819,13 +1879,36 @@ function hud(f){
 }
 
 const group=id=>Array.from($(id).children),scrub=$('scrub7'),ctrl=$('ride7'),start=$('start7'),steps=group('jump7'),buttons=group('selectors7');
-let mode='auto',choice='road',road6=2,layout='FF',speed=45,scenery=false,terrain=null,meadow=null,observe=1,hudSize=1;
+let circuit11=false;let mode='field',choice='field',road6=0,layout='FF',speed=45,scenery=false,terrain=null,meadow=null,observe=1,hudSize=1;
 let active=false,wide=false,clock=0,last=0,playing=false,rate=1,runs=[],end=0,finished='',trail=[],F=null,frame=null,bank=0;
 const keys=new Map(),txt=(id,t)=>{if($(id).textContent!==String(t))$(id).textContent=t};
 const press=(el,b)=>{const v=String(b);if(el.getAttribute('aria-pressed')!==v)el.setAttribute('aria-pressed',v)};
 function mark(id,n){group(id).forEach((b,i)=>press(b,i===n))}
 function wire7(id,fn){group(id).forEach((b,i)=>{if(b.tagName==='BUTTON')b.onclick=()=>{fn(i);setup()}})}
+const prefs11=$('prefs11');
+for(const id of ['pace7','scenery7'])prefs11.insertBefore($(id).parentElement,prefs11.lastElementChild);
+$('gear11').onclick=()=>prefs11.showModal();
+group('drive7').forEach((el,i)=>{
+ const tire=(y,on)=>[2,19].map(x=>'<rect x="'+x+'" y="'+y+'" width="6" height="10" rx="1.6" fill="'+(on?'#7df5cd':'#526579')+'" stroke="none"/>').join('');
+ el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 27 34" aria-hidden="true"><path d="M5 8H22M5 26H22M13.5 8V26" stroke="#99afbc" stroke-width="2"/>'+tire(3,i!==1)+tire(21,i!==0)+'</svg>');
+ el.title=['前輪駆動','後輪駆動','四輪駆動'][i]
+});
+wire7('course11',i=>{circuit11=i===1;choice=i===2?'road':'field';mode=choice});
+let timer11,held11=false;
+const ver11=$('version11');
+function check11(){
+ const box=$('help7box');if(!box.open)box.showModal();
+ const details=$('updateGrip').closest('details');if(details)details.open=true;
+ $('pwaPanel').scrollIntoView({block:'end'});
+ if(!['apply','reload'].includes($('updateGrip').dataset.action))$('updateGrip').click()
+}
+ver11.oncontextmenu=e=>e.preventDefault();
+ver11.onpointerdown=e=>{held11=false;clearTimeout(timer11);ver11.setPointerCapture(e.pointerId);timer11=setTimeout(()=>{held11=true;check11()},650)};
+ver11.onpointerup=ver11.onpointercancel=ver11.onlostpointercapture=()=>clearTimeout(timer11);
+ver11.onclick=e=>{if(!held11){if(!e.detail)check11();else prefs11.showModal()}held11=false};
 function setup(){
+ mark('course11',mode!=='field'?2:circuit11?1:0);
+ $('modes7').hidden=mode==='field';
  mark('roads7',road6);mark('pace7',[30,45,80].indexOf(speed));mark('drive7',['FF','FR','AWD'].indexOf(layout));
  mark('modes7',mode==='auto'?0:1);mark('where7',choice==='road'?0:1);
  $('fine7').value=[30,45,80].includes(speed)?'':String(speed);
@@ -1834,8 +1917,8 @@ function setup(){
  txt('ref9',mode==='auto'?'お手本の初速 '+reference9[road6]+' km/h':'');
  press($('scenery7'),scenery);$('scenery7').lastElementChild.textContent=scenery?'ON':'OFF';
  const m=mode==='field';
- txt('sect7',m?'PRACTICE  02':'COURSE  01');txt('name7',m?'放課後の畑':'雪国峠');txt('desc7',m?'円旋回の広場':'右カーブ　R25 m');
- $('launch7').firstElementChild.textContent=m?'畑へ出かける':mode==='auto'?'比較を始める':'手動で走る';
+ txt('sect7',m?'PRACTICE':'COURSE  01');txt('name7',m?(circuit11?'畑の教習場':'放課後の畑'):'雪国峠');txt('desc7',m?(circuit11?'右回り　R25 m':'自由走行　円旋回'):'右カーブ　R25 m');
+ $('launch7').firstElementChild.textContent=m?(circuit11?'教習を始める':'畑へ出かける'):mode==='auto'?'比較を始める':'手動で走る';
  map7()
 }
 for(let i=15;i<=90;i+=5)$('fine7').add(new Option(i,i));
@@ -1873,7 +1956,7 @@ function showInput8(){
  $('two9').hidden=mode==='auto';
  ctrl.classList.remove('clean10');
  press($('sight10'),false);
- txt('where10',surfaces[road6]+'  '+layout+'  '+(mode==='field'?'畑':'雪国峠'));
+ txt('where10',surfaces[road6]+'  '+layout+'  '+(mode==='field'?(circuit11?'教習':'畑'):'雪国峠'));
 }
 function clear8(){pads9.forEach(q=>q.reset())}
 function axis9(id,key){
@@ -1969,7 +2052,7 @@ function launch(){
  ctrl.classList.toggle('isManual',manual);
  for(const id of ['selectors7','jump7','scrub7'])$(id).hidden=manual;
  showInput8();cam8=0;
- txt('track7',surfaces[road6]+'  '+layout+'  '+(mode==='field'?'畑':'雪国峠'));
+ txt('track7',surfaces[road6]+'  '+layout+'  '+(mode==='field'?(circuit11?'教習':'畑'):'雪国峠'));
  if(scenery){if(mode==='field')meadow=createMeadow();else terrain=surface6(road6)}
  else terrain=meadow=null;
  rate=1;txt('rate7','1×');observe=0;wide=false;
@@ -2078,7 +2161,7 @@ function repaint(){
   else if(mode==='road'&&f.s<0)tip='右カーブまで '+Math.ceil(-f.s)+' m　・　左車線';
   else if(f.steer*f.w<-.005&&Math.abs(beta)>4)tip='カウンター　旋回と反対に舵を切っています。';
   else if(hot.length)tip=hot.join('・')+'が限界';
-  else tip='青い矢印は車が進む向きです。'
+  else tip='前輪の向きと四輪の色に注目。'
  }
  txt('tip7',tip)
 }
